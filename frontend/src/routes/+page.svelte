@@ -16,6 +16,9 @@
   >
     Compteur: {count}
   </button>
+
+  <h1>Bienvenue !</h1>
+  <a href="/about">À propos</a>
 </main>
 
 <style src="$lib/css/style.css"></style>
