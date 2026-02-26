@@ -1,0 +1,112 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+
+	"social-network/handlers"
+)
+
+func main() {
+	// start by init db
+	db := handlers.InitDB()
+
+	// init visitors for rate limiter
+	visitors := &handlers.Visitors{
+		IPs: make(map[string]*handlers.RateLimiter),
+	}
+
+	// init also the hub for web socket connections
+	hub := &handlers.ClientsHub{
+		Broadcast:  make(chan []byte),
+		Register:   make(chan *handlers.Client),
+		Unregister: make(chan *handlers.Client),
+		Clients:    make(map[*handlers.Client]bool),
+		UpdateUi:   make(chan []byte),
+	}
+
+	// init app with all those structs
+	app := &handlers.App{
+		DB:       db,
+		Visitors: visitors,
+		Hub:      hub,
+	}
+
+	// run a runner for web socket
+	go hub.Run()
+
+	// start the register
+	mux := http.NewServeMux()
+
+	// AUTHENTICATION
+	mux.HandleFunc("/api/login", app.LoginHandler)
+	mux.HandleFunc("/api/register", app.RegisterHandler)
+	mux.HandleFunc("/api/logout", app.LogoutHandler)
+
+	// USERS & PROFILES
+	mux.HandleFunc("/api/users", app.UsersHandler)
+	mux.HandleFunc("/api/profile/{id}", app.ProfileHandler)
+	mux.HandleFunc("/api/profile/{id}/public", app.ToggleProfilePublicHandler)
+	mux.HandleFunc("/api/profile/{id}/update", app.UpdateProfileHandler)
+
+	// FOLLOWERS
+	mux.HandleFunc("/api/follow/{id}", app.FollowRequestHandler)
+	mux.HandleFunc("/api/unfollow/{id}", app.UnfollowHandler)
+	mux.HandleFunc("/api/follow-requests/{id}/accept", app.AcceptFollowRequestHandler)
+	mux.HandleFunc("/api/follow-requests/{id}/decline", app.DeclineFollowRequestHandler)
+
+	// POSTS
+	mux.HandleFunc("/api/posts", app.PostsHandler) // GET all visible posts
+	mux.HandleFunc("/api/create-post", app.CreatePostHandler)
+	mux.HandleFunc("/api/post/{id}", app.PostViewerHandler)
+	mux.HandleFunc("/api/delete-post/{id}", app.DeletePostHandler)
+	mux.HandleFunc("/api/like-post/{id}", app.LikePostHandler)
+	mux.HandleFunc("/api/unlike-post/{id}", app.UnlikePostHandler)
+
+	// COMMENTS
+	mux.HandleFunc("/api/add-comment", app.AddCommentHandler)
+	mux.HandleFunc("/api/comment/{id}", app.GetCommentsHandler)
+	mux.HandleFunc("/api/delete-comment/{id}", app.DeleteCommentHandler)
+	mux.HandleFunc("/api/like-comment/{id}", app.LikeCommentHandler)
+	mux.HandleFunc("/api/unlike-comment/{id}", app.UnlikeCommentHandler)
+
+	// GROUPS
+	mux.HandleFunc("/api/groups", app.GroupsHandler) // Browse all groups
+	mux.HandleFunc("/api/create-group", app.CreateGroupHandler)
+	mux.HandleFunc("/api/group/{id}", app.GroupHandler)
+	mux.HandleFunc("/api/group/{id}/join-request", app.GroupJoinRequestHandler)
+	mux.HandleFunc("/api/group/{id}/leave", app.LeaveGroupHandler)
+	mux.HandleFunc("/api/group/{id}/invite", app.InviteToGroupHandler)
+	mux.HandleFunc("/api/group/{id}/join-requests/accept", app.AcceptGroupJoinHandler)
+	mux.HandleFunc("/api/group/{id}/join-requests/decline", app.DeclineGroupJoinHandler)
+
+	// EVENTS (dans les groupes)
+	mux.HandleFunc("/api/group/{id}/create-event", app.CreateGroupEventHandler)
+	mux.HandleFunc("/api/event/{id}/going", app.EventGoingHandler)
+	mux.HandleFunc("/api/event/{id}/not-going", app.EventNotGoingHandler)
+
+	// CHATS & MESSAGES
+	mux.HandleFunc("/api/send-message", app.SendMessageHandler)
+	mux.HandleFunc("/api/messages/{user_id}", app.MessagesHandler)
+	mux.HandleFunc("/api/group/{id}/chat", app.GroupChatHandler)
+
+	// NOTIFICATIONS
+	mux.HandleFunc("/api/notifications", app.NotificationsHandler)
+	mux.HandleFunc("/api/notifications/{id}/read", app.MarkNotificationReadHandler)
+
+	// WEBSOCKET
+	mux.HandleFunc("/api/ws", app.ServeWsHandler) // Chats temps réel + notifications
+
+	// UPLOADS (images, avatars)
+	mux.HandleFunc("/api/upload-avatar", app.UploadAvatarHandler)
+	mux.HandleFunc("/api/upload-post-image", app.UploadPostImageHandler)
+
+	// set a middleware for rate limiter
+	handler := app.RateLimitMiddleware(mux)
+
+	// start the server app
+	fmt.Println("Server started at http://localhost:8080/")
+	if err := http.ListenAndServe(":8080", handler); err != nil {
+		fmt.Printf("failed to start server: %v\n", err)
+	}
+}
