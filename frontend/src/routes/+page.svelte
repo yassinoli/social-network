@@ -1,2 +1,21 @@
-<h1>Welcome to SvelteKit</h1>
-<p>Visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to read the documentation</p>
+<script>
+  import { incrementer } from '$lib/js/js.js';
+  import logo from '$lib/assets/favicon.svg';
+  let count = 0;
+</script>
+
+<main>
+  <img src={logo} alt="Mon logo" width="200" height="200" />
+  <!-- Avec import -->
+  <h1>Ma première page Svelte !</h1>
+
+  <button
+    on:click={() => {
+      count = incrementer();
+    }}
+  >
+    Compteur: {count}
+  </button>
+</main>
+
+<style src="$lib/css/style.css"></style>
