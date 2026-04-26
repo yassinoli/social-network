@@ -46,7 +46,10 @@
     imageFile = null;
     comment = '';
     try {
-      const res = await fetch('http://localhost:8080/api/posts');
+      const res = await fetch('http://localhost:8080/api/posts', {
+        method: 'GET',
+        credentials: 'include',
+      });
       if (!res.ok) {
         const data = await res.json();
         console.log('error :', data.error);
@@ -77,6 +80,7 @@
       const res = await fetch('http://localhost:8080/api/create-post', {
         method: 'POST',
         body: formData,
+        credentials: 'include',
       });
       if (!res.ok) {
         const data = await res.json();
@@ -114,6 +118,7 @@
       // credentials: 'same-origin',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: params.toString(),
+      credentials: 'include',
     });
 
     if (!res.ok) {
@@ -139,6 +144,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: params.toString(),
+      credentials: 'include',
     });
 
     if (!res.ok) {
@@ -347,7 +353,7 @@
             <p>"sender message"</p>
           </div>
         </div>
-        <div class="recent-messages-see-all-button">See all Messages</div>
+        <a href="/messages" class="recent-messages-see-all-button">See all Messages</a>
       </div>
     </div>
   </div>
@@ -796,6 +802,8 @@
     justify-content: center;
     cursor: pointer;
     transition: 0.3s;
+    text-decoration: none;
+    color: #181c1d;
   }
   .recent-messages-see-all-button:hover {
     background-color: #181c1d;

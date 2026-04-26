@@ -11,6 +11,8 @@ CREATE TABLE users (
     nickname TEXT UNIQUE,
     about_me TEXT,
     is_private BOOLEAN DEFAULT TRUE,
+    session_token TEXT,
+    session_expiration DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );

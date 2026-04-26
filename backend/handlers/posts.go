@@ -16,11 +16,10 @@ import (
 	"github.com/google/uuid"
 )
 
-var fakeUserID = "ec1fac96-c897-4cb1-a0a5-4ca5e1fa970d" // private
-// var fakeUserID = "user-2" //public
-
 func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	userID := r.Context().Value(UserKey)
+	fmt.Println("USER ID IN POSTS HANDLER:", userID)
 
 	if r.Method != http.MethodGet {
 		w.WriteHeader(http.StatusMethodNotAllowed)
@@ -30,7 +29,7 @@ func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
 
 	var homePage structs.Homepage
 
-	posts, err := app.GetAllPosts()
+	posts, err := app.GetAllPosts(r)
 	if err != nil {
 		fmt.Println("GET ALL POSTS ERROR:", err)
 		w.WriteHeader(http.StatusInternalServerError)
@@ -61,7 +60,8 @@ func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-
+	userID := r.Context().Value(UserKey)
+	fmt.Println("USER ID IN CREATE POST HANDLER:", userID)
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -173,7 +173,7 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 
 	queryInsertPost := `INSERT INTO posts (id, author_id, content, image_path, privacy, created_at, updated_at) 
 	                    VALUES (?, ?, ?, ?, ?, ?, ?)`
-	_, err = app.DB.Exec(queryInsertPost, postID, fakeUserID, description[0], imagePath, privacy, timeNow, timeNow)
+	_, err = app.DB.Exec(queryInsertPost, postID, userID, description[0], imagePath, privacy, timeNow, timeNow)
 	if err != nil {
 		fmt.Println("INSERT ERROR:", err)
 		w.WriteHeader(http.StatusInternalServerError)
@@ -203,7 +203,7 @@ func (app *App) DeletePostHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-
+	userID := r.Context().Value(UserKey)
 	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Method Not Allowed"})
@@ -260,7 +260,7 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 	// Vérifier si le like existe déjà
 	// SELECT COUNT(*) : “Count how many rows exist in a table (or match a condition)”
 	var count int
-	err = app.DB.QueryRow("SELECT COUNT(*) FROM post_reactions WHERE userId = ? AND postId = ?", fakeUserID, postIDStr).Scan(&count)
+	err = app.DB.QueryRow("SELECT COUNT(*) FROM post_reactions WHERE userId = ? AND postId = ?", userID, postIDStr).Scan(&count)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Internal Server Error"})
@@ -269,7 +269,7 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 
 	if count > 0 {
 		// Already liked → remove it
-		_, err = app.DB.Exec("DELETE FROM post_reactions WHERE userId = ? AND postId = ?", fakeUserID, postIDStr)
+		_, err = app.DB.Exec("DELETE FROM post_reactions WHERE userId = ? AND postId = ?", userID, postIDStr)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(map[string]string{"error": "Failed to remove like"})
@@ -277,7 +277,7 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	} else {
 		// Not liked yet → add it
-		_, err = app.DB.Exec("INSERT INTO post_reactions (userId, postId) VALUES (?, ?)", fakeUserID, postIDStr)
+		_, err = app.DB.Exec("INSERT INTO post_reactions (userId, postId) VALUES (?, ?)", userID, postIDStr)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(map[string]string{"error": "Failed to add like"})

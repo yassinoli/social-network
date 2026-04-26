@@ -35,6 +35,7 @@
       const response = await fetch('http://localhost:8080/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ email, password }),
       });
 
@@ -88,7 +89,7 @@
       </div>
       <button type="submit">Sign In</button>
     </form>
-    <p>Don't have an account? <a href="/signup">Sign Up</a></p>
+    <p>Don't have an account? <a href="/register">Sign Up</a></p>
   </div>
 </main>
 

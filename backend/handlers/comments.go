@@ -10,6 +10,7 @@ import (
 
 func (app *App) AddCommentHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	userID := r.Context().Value("userID")
 
 	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
@@ -76,7 +77,7 @@ func (app *App) AddCommentHandler(w http.ResponseWriter, r *http.Request) {
 	query := `INSERT INTO comments (id, post_id, author_id, content, image_path) 
 	        VALUES (?, ?, ?, ?, ?)`
 	creationDate := time.Now().Format("2006-01-02 15:04:05")
-	_, errExec := app.DB.Exec(query, id, postIDStr, fakeUserID, commentText, image)
+	_, errExec := app.DB.Exec(query, id, postIDStr, userID, commentText, image)
 	if errExec != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Failed to save comment"})

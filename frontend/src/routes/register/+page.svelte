@@ -124,6 +124,7 @@
       const response = await fetch('http://localhost:8080/api/register', {
         method: 'POST',
         body: formData,
+        credentials: 'include',
       });
 
       const data = await response.json().catch(() => ({}));
@@ -133,7 +134,7 @@
           ...errors,
           ...(data.errors ?? {}),
         };
-        submitError = data.message ?? 'Signup failed';
+        submitError = data.message ?? 'register failed';
         return;
       }
 

@@ -1,8 +1,10 @@
 package handlers
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -15,6 +17,9 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
+type ContextKey string
+
+const UserKey ContextKey = "userID"
 
 func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -71,6 +76,30 @@ func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Invalid email or password"})
 		return
 	}
+
+	// Generate and store session token, set cookie
+	sessionToken := uuid.New().String()
+	sessionExpiration := time.Now().Add(24 * time.Hour)
+
+	_, err = app.DB.Exec("UPDATE users SET session_token = ?, session_expiration = ? WHERE id = ?", sessionToken, sessionExpiration, id_db)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to create session"})
+		return
+	}
+
+	cookie := &http.Cookie{
+		Name:     "session_token",
+		Value:    sessionToken,
+		Path:     "/",
+		Expires:  time.Now().Add(24 * time.Hour), // expires in 1 day
+		HttpOnly: true,                           // not accessible via JS
+		Secure:   false,                          // set true if using HTTPS
+		SameSite: http.SameSiteLaxMode,
+	}
+
+	http.SetCookie(w, cookie)
+
+	fmt.Println("Session token set in cookie", sessionToken)
 
 	writeJSON(w, http.StatusOK, map[string]string{
 		"id":            id_db,
@@ -330,4 +359,57 @@ func nullableString(value string) sql.NullString {
 		String: value,
 		Valid:  true,
 	}
+}
+
+// new middleware to check if user is authenticated based on session token cookie
+func (app *App) AuthMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// if the request is for login or register, skip authentication
+		if r.URL.Path == "/api/login" || r.URL.Path == "/api/register" {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		// check for session token cookie
+		cookie, err := r.Cookie("session_token")
+		if err != nil {
+			if err == http.ErrNoCookie {
+				fmt.Println("No session token cookie found")
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
+				return
+			}
+			writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Bad request"})
+			return
+		}
+
+		sessionToken := cookie.Value
+
+		var userID string
+		var sessionExpiration time.Time
+		err = app.DB.QueryRow("SELECT id, session_expiration FROM users WHERE session_token = ?", sessionToken).Scan(&userID, &sessionExpiration)
+		if err != nil {
+			if err == sql.ErrNoRows {
+				fmt.Println("Invalid session token:", sessionToken)
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
+				return
+			}
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Database error"})
+			return
+		}
+
+		if time.Now().After(sessionExpiration) {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Session expired"})
+			return
+		}
+
+		// Add user ID to context for use in handlers
+
+		// Add value to context
+
+		ctx := context.WithValue(r.Context(), UserKey, userID)
+		// Create a new request with updated context
+		r = r.WithContext(ctx)
+		fmt.Println("Authenticated user ID:", userID)
+		next.ServeHTTP(w, r)
+	})
 }

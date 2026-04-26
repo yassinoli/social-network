@@ -90,7 +90,7 @@
    * @param {string} url
    * @param {RequestInit} [options]
    */
-  async function fetchJson(url, options = {}) {
+  async function fetchJson(url, options = { credentials: 'include' }) {
     const response = await fetch(url, options);
     let data = null;
 
@@ -190,6 +190,7 @@
           is_private: !checked,
           viewer_id: currentUserId,
         }),
+        credentials: 'include',
       });
 
       userInfo = {
@@ -216,6 +217,7 @@
         body: JSON.stringify({
           viewer_id: currentUserId,
         }),
+        credentials: 'include',
       });
 
       const followersDelta = method === 'POST' && data.is_following ? 1 : method === 'DELETE' && userInfo.is_following ? -1 : 0;
@@ -253,8 +255,9 @@
   }
 </script>
 
+<Header />
+
 <main>
-  <Header />
   <div class="page-shell">
     {#if isLoading}
       <section class="panel status-panel">
@@ -419,13 +422,12 @@
 <style>
   :global(body) {
     margin: 0;
-    background: #f5f5f7;
+    background: #f8f9fa;
   }
 
   main {
     min-height: 100vh;
     padding: 24px 28px 32px;
-    font-family: 'Segoe UI', sans-serif;
     color: #0f172a;
   }
 

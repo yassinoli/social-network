@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"social-network/handlers"
@@ -13,6 +15,7 @@ func corsMiddleware(next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
 
 		// ← Ajoute ça pour laisser passer /static/ sans bloquer
 		if strings.HasPrefix(r.URL.Path, "/static/") {
@@ -30,6 +33,10 @@ func corsMiddleware(next http.Handler) http.Handler {
 }
 
 func main() {
+	execPath, _ := os.Getwd()
+	staticPath := filepath.Join(execPath, "static")
+	fmt.Println("Serving static from:", staticPath)
+
 	// start by init db
 	db := handlers.InitDB()
 
@@ -84,6 +91,10 @@ func main() {
 	mux.HandleFunc("/api/follow-requests/{id}/decline", app.DeclineFollowRequestHandler)
 
 	// POSTS
+	mux.Handle("/static/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("Static request:", r.URL.Path)
+		http.StripPrefix("/static/", http.FileServer(http.Dir(staticPath))).ServeHTTP(w, r)
+	}))
 	mux.HandleFunc("/api/posts", app.PostsHandler) // GET all visible posts
 	mux.HandleFunc("/api/create-post", app.CreatePostHandler)
 	mux.HandleFunc("/api/post/{id}", app.PostViewerHandler)
@@ -130,7 +141,7 @@ func main() {
 	mux.HandleFunc("/api/upload-post-image", app.UploadPostImageHandler)
 
 	// middlewares — CORS first, then rate limiter
-	handler := corsMiddleware(app.RateLimitMiddleware(mux))
+	handler := corsMiddleware(app.RateLimitMiddleware(app.AuthMiddleware(mux)))
 
 	// start the server app
 	fmt.Println("Server started at http://localhost:8080/")

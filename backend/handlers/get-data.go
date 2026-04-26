@@ -1,13 +1,17 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
+	"net/http"
 	"sort"
 
 	"social-network/models/structs"
 )
 
-func (app *App) GetAllPosts() ([]structs.Post, error) {
+func (app *App) GetAllPosts(r *http.Request) ([]structs.Post, error) {
+	ctx := r.Context()
+
 	query := `SELECT id, author_id, content, image_path, privacy, created_at FROM posts`
 	posts, err := app.SelectAllPosts(query)
 	if err != nil {
@@ -16,7 +20,7 @@ func (app *App) GetAllPosts() ([]structs.Post, error) {
 	}
 	var visiblePosts []structs.Post
 	for _, post := range posts {
-		if app.CanSeePost(post) {
+		if app.CanSeePost(ctx, post) {
 			visiblePosts = append(visiblePosts, post)
 		}
 	}
@@ -24,20 +28,21 @@ func (app *App) GetAllPosts() ([]structs.Post, error) {
 	return visiblePosts, nil
 }
 
-func (app *App) CanSeePost(post structs.Post) bool {
-	if post.UserID == fakeUserID {
+func (app *App) CanSeePost(ctx context.Context, post structs.Post) bool {
+	var userID string = ctx.Value(UserKey).(string)
+	if post.UserID == userID {
 		return true
 	}
-	if post.Privacy == "private" && post.UserID != fakeUserID {
+	if post.Privacy == "private" && post.UserID != userID {
 		return false
 	}
-	if post.Privacy == "private" && post.UserID == fakeUserID {
+	if post.Privacy == "private" && post.UserID == userID {
 		return true
 	}
 	if post.Privacy == "public" {
 		return true
 	}
-	if post.Privacy == "followers" && app.IsFollower(fakeUserID, post.UserID) {
+	if post.Privacy == "followers" && app.IsFollower(userID, post.UserID) {
 		return true
 	}
 	return false
