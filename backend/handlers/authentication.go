@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -46,9 +47,17 @@ func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var userID string
+	var id_db string
+	var email_db string
+	var firstName_db string
+	var lastName_db string
+	var dateOfBirth_db string
+	var avatarPath_db sql.NullString
+	var nickname_db sql.NullString
+	var aboutMe_db sql.NullString
+	var isPrivate_db bool
 	var passwordHash string
-	err := app.DB.QueryRow("SELECT id, password_hash FROM users WHERE email = ?", req.Email).Scan(&userID, &passwordHash)
+	err := app.DB.QueryRow("SELECT id,email,first_name,last_name,date_of_birth,avatar_path,nickname,about_me,is_private, password_hash FROM users WHERE email = ?", req.Email).Scan(&id_db, &email_db, &firstName_db, &lastName_db, &dateOfBirth_db, &avatarPath_db, &nickname_db, &aboutMe_db, &isPrivate_db, &passwordHash)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Invalid email or password"})
@@ -64,8 +73,15 @@ func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, map[string]string{
-		"message": "Login successful",
-		"user_id": userID,
+		"id":            id_db,
+		"email":         email_db,
+		"first_name":    firstName_db,
+		"last_name":     lastName_db,
+		"date_of_birth": dateOfBirth_db,
+		"avatar_path":   avatarPath_db.String,
+		"nickname":      nickname_db.String,
+		"about_me":      aboutMe_db.String,
+		"is_private":    strconv.FormatBool(isPrivate_db),
 	})
 }
 

@@ -1,7 +1,8 @@
 <script>
   import { browser } from '$app/environment';
   import { page } from '$app/stores';
-  import defaultprofile from '$lib/assets/default.jpg';
+  import defaultprofile from '$lib/assets/default.jpeg';
+  import Header from '$lib/components/header.svelte';
 
   const API_BASE = 'http://localhost:8080';
 
@@ -253,6 +254,7 @@
 </script>
 
 <main>
+  <Header />
   <div class="page-shell">
     {#if isLoading}
       <section class="panel status-panel">

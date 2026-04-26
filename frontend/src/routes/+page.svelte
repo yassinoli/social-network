@@ -43,7 +43,16 @@
         error = { ...error, password: data.message || 'Login failed' };
       } else {
         const data = await response.json();
-        localStorage.setItem('user_id', data.user_id);
+        console.log('Login successful:', data);
+        // store user data in localStorage
+        localStorage.setItem('user_id', data.id);
+        localStorage.setItem('email', data.email);
+        localStorage.setItem('first_name', data.first_name);
+        localStorage.setItem('last_name', data.last_name);
+        localStorage.setItem('is_private', data.is_private);
+        localStorage.setItem('avatar_path', data.avatar_path);
+        localStorage.setItem('nickname', data.nickname);
+        localStorage.setItem('about_me', data.about_me);
         goto(`./home`);
       }
     } catch (err) {

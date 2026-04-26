@@ -1,4 +1,6 @@
 <script>
+  import { goto } from '$app/navigation';
+
   let First_Name = '';
   let Last_Name = '';
   let Date_of_Birth = '';
@@ -153,6 +155,9 @@
         password: '',
         nickname: '',
       };
+      setTimeout(() => {
+        goto(`./`);
+      }, 1500);
     } catch (error) {
       submitError = 'Unable to reach the server. Please try again.';
     } finally {

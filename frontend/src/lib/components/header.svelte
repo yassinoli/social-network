@@ -1,8 +1,9 @@
 <script>
-  import ownerPicture from '$lib/assets/images.jpeg';
   import messages from '$lib/assets/messages.svg';
   import notifications from '$lib/assets/notifications.svg';
   import logoutIcon from '$lib/assets/logout.svg';
+  import defaultAvatar from '$lib/assets/default.jpeg';
+  import { onMount } from 'svelte';
 
   let showNotificationsState = false;
   function showNotifications() {
@@ -19,14 +20,57 @@
     showNotificationsState = false;
     console.log('hide notifications', showNotificationsState);
   }
+  /**
+   * @type {string | null}
+   */
+  let user_id;
+  /**
+   * @type {string | null}
+   */
+  let email;
+  /**
+   * @type {string | null}
+   */
+  let first_name;
+  /**
+   * @type {string | null}
+   */
+  let last_name;
+  /**
+   * @type {string | null}
+   */
+  let is_private;
+  /**
+   * @type {string | null}
+   */
+  let avatar_path;
+  /**
+   * @type {string | null}
+   */
+  let nickname;
+  /**
+   * @type {string | null}
+   */
+  let about_me;
+  onMount(() => {
+    // get user data from localStorage
+    user_id = localStorage.getItem('user_id');
+    email = localStorage.getItem('email');
+    first_name = localStorage.getItem('first_name');
+    last_name = localStorage.getItem('last_name');
+    is_private = localStorage.getItem('is_private');
+    avatar_path = localStorage.getItem('avatar_path');
+    nickname = localStorage.getItem('nickname');
+    about_me = localStorage.getItem('about_me');
+  });
 </script>
 
 <nav>
   <div class="website-name">Social Network</div>
   <div class="group-links">
-    <a href="./home" class="current-link">Home</a>
-    <a href="./messages">Messages</a>
-    <a href="./groups">Groups</a>
+    <a href="/home" class="current-link">Home</a>
+    <a href="/messages">Messages</a>
+    <a href="/groups">Groups</a>
   </div>
   <div class="user-profile-messages-notifications">
     <button on:click={showNotifications} class="notifications">
@@ -35,15 +79,20 @@
         <div class="notification-state-number">3</div>
       </div>
     </button>
-    <a href="./messages" class="messages-notifications">
+    <a href="/messages" class="messages-notifications">
       <img src={messages} alt="messages notifications" />
       <div class="messages-notifications-state">
         <div class="messages-notifications-state-number">3</div>
       </div>
     </a>
-    <div class="header-current-user-picture">
-      <img src={ownerPicture} alt="current user" />
-    </div>
+    <a class="header-current-user-picture" href="/profile/{user_id}">
+      {#if avatar_path}
+        <img src={'http://localhost:8080/' + avatar_path} alt="current user" />
+      {/if}
+      {#if !avatar_path}
+        <img src={defaultAvatar} alt="current user" />
+      {/if}
+    </a>
     <button class="logout-button">
       <img src={logoutIcon} alt="log out button" />
     </button>

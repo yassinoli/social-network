@@ -16,7 +16,7 @@ import (
 	"github.com/google/uuid"
 )
 
-var fakeUserID = "4abd3ff6-1535-40a1-9e80-7639c705da26" // private
+var fakeUserID = "ec1fac96-c897-4cb1-a0a5-4ca5e1fa970d" // private
 // var fakeUserID = "user-2" //public
 
 func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
