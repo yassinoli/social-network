@@ -1,8 +1,8 @@
 <script>
   import { goto } from '$app/navigation';
 
-  let email = '';
-  let password = '';
+  let email = 'mr.haydar.mostafa@gmail.com';
+  let password = '12345678A';
   let error = { email: '', password: '' };
 
   async function handleSubmit() {
@@ -44,7 +44,7 @@
       } else {
         const data = await response.json();
         localStorage.setItem('user_id', data.user_id);
-        goto(`/profile/${data.user_id}`);
+        goto(`./home`);
       }
     } catch (err) {
       error = { ...error, email: 'An error occurred. Please try again.' };

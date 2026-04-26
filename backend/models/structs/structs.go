@@ -14,16 +14,42 @@ type Message struct {
 	Content    string
 	Created_at time.Time
 }
+
+type PostLikes struct {
+	UserID string `json:"userid"`
+	PostID string `json:"post_id"`
+}
+
+type Homepage struct {
+	// Logedusers           []int                        `json:"logedusers"`
+	Posts   []Post                 `json:"posts"`
+	Likes   map[string][]PostLikes `json:"reactionStats"`
+	Comment map[string][]Comment   `json:"comments"`
+	// IsLogin              IsLogin                      `json:"isLogin"`
+	// UserReactions        map[int]int                  `json:"userReactions"`
+	// ConnectUserName      string                       `json:"connectUserName"`
+	// CommentReactionStats map[int]CommentReactionStats `json:"commentReactionStats"`
+	// UserCommentReactions map[int]int                  `json:"userCommentReactions"`
+	// AllUsers             []Userinfo                   `json:"allUsers"`
+}
+
 type Post struct {
-	Id          int
-	User_id     int
-	Username    string
-	Title       string
-	Content     string
-	Created_at  time.Time
-	Like        int
-	Dislike     int
-	Category_id []string
+	Id        string    `json:"id"`
+	UserID    string    `json:"user_id"`
+	Username  string    `json:"username"`
+	Content   string    `json:"content"`
+	ImagePath string    `json:"image_path"`
+	Privacy   string    `json:"privacy"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type Comment struct {
+	ID           string `json:"id"`
+	PostID       string `json:"post_id"`
+	AuthorID     string `json:"author_id"`
+	Content      string `json:"content"`
+	ImagePath    string `json:"image_path"`
+	CreationDate string `json:"created_at"`
 }
 
 type UserInformation struct {
@@ -34,15 +60,6 @@ type UserInformation struct {
 	Lastname  string
 	Age       string
 	Gender    string
-}
-
-type Posts struct {
-	Id         int
-	UserId     int
-	Title      string
-	Content    string
-	Category   string
-	Created_at time.Time
 }
 
 type Categories struct {
@@ -138,4 +155,13 @@ type RegisterRequest struct {
 
 type ApiError struct {
 	Error string `json:"error"`
+}
+
+type Posts struct {
+	Id         int
+	UserId     int
+	Title      string
+	Content    string
+	Category   string
+	Created_at time.Time
 }
