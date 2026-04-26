@@ -36,7 +36,7 @@ CREATE TABLE followers (
     UNIQUE(follower_id, following_id)
 );
 -- Posts table
-CREATE TABLE posts (
+CREATE TABLE  posts (
     id TEXT PRIMARY KEY,
     author_id TEXT NOT NULL,
     content TEXT,
@@ -59,7 +59,7 @@ CREATE TABLE post_recipients (
     UNIQUE(post_id, user_id)
 );
 -- Comments table
-CREATE TABLE comments (
+CREATE TABLE  comments (
     id TEXT PRIMARY KEY,
     post_id TEXT NOT NULL,
     author_id TEXT NOT NULL,
@@ -68,6 +68,14 @@ CREATE TABLE comments (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
     FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE  post_reactions (
+    userId TEXT NOT NULL,
+    postId TEXT NOT NULL,
+    PRIMARY KEY(userId, postId),
+    FOREIGN KEY(userId) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY(postId) REFERENCES posts(id) ON DELETE CASCADE
 );
 -- Groups table
 CREATE TABLE groups (

@@ -366,9 +366,6 @@ func (app *App) getProfileConnections(w http.ResponseWriter, r *http.Request, mo
 
 func setProfileHeaders(w http.ResponseWriter, methods string) {
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", methods)
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 }
 
 func profilePathUserID(r *http.Request) string {

@@ -16,7 +16,7 @@ import (
 	"github.com/google/uuid"
 )
 
-var fakeUserID = "fake-user-001" // private
+var fakeUserID = "4abd3ff6-1535-40a1-9e80-7639c705da26" // private
 // var fakeUserID = "user-2" //public
 
 func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
@@ -260,7 +260,7 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 	// Vérifier si le like existe déjà
 	// SELECT COUNT(*) : “Count how many rows exist in a table (or match a condition)”
 	var count int
-	err = app.DB.QueryRow("SELECT COUNT(*) FROM postReactions WHERE userId = ? AND postId = ?", fakeUserID, postIDStr).Scan(&count)
+	err = app.DB.QueryRow("SELECT COUNT(*) FROM post_reactions WHERE userId = ? AND postId = ?", fakeUserID, postIDStr).Scan(&count)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Internal Server Error"})
@@ -269,7 +269,7 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 
 	if count > 0 {
 		// Already liked → remove it
-		_, err = app.DB.Exec("DELETE FROM postReactions WHERE userId = ? AND postId = ?", fakeUserID, postIDStr)
+		_, err = app.DB.Exec("DELETE FROM post_reactions WHERE userId = ? AND postId = ?", fakeUserID, postIDStr)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(map[string]string{"error": "Failed to remove like"})
@@ -277,7 +277,7 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	} else {
 		// Not liked yet → add it
-		_, err = app.DB.Exec("INSERT INTO postReactions (userId, postId) VALUES (?, ?)", fakeUserID, postIDStr)
+		_, err = app.DB.Exec("INSERT INTO post_reactions (userId, postId) VALUES (?, ?)", fakeUserID, postIDStr)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(map[string]string{"error": "Failed to add like"})
@@ -287,7 +287,7 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Compter le total des likes
 	var likesCount int
-	err = app.DB.QueryRow("SELECT COUNT(*) FROM postReactions WHERE postId = ?", postIDStr).Scan(&likesCount)
+	err = app.DB.QueryRow("SELECT COUNT(*) FROM post_reactions WHERE postId = ?", postIDStr).Scan(&likesCount)
 	if err != nil {
 		likesCount = 0
 	}

@@ -126,7 +126,7 @@ func (app *App) SelectAllComments(query string) (map[string][]structs.Comment, e
 }
 
 func (app *App) GetAllLikes() (map[string][]structs.PostLikes, error) {
-	query := `SELECT userId, postId FROM postReactions`
+	query := `SELECT userId, postId FROM post_reactions`
 	return app.SelectAllLikes(query)
 }
 

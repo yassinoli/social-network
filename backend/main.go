@@ -3,9 +3,31 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"strings"
 
 	"social-network/handlers"
 )
+
+func corsMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+
+		// ← Ajoute ça pour laisser passer /static/ sans bloquer
+		if strings.HasPrefix(r.URL.Path, "/static/") {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}
 
 func main() {
 	// start by init db
@@ -107,8 +129,8 @@ func main() {
 	mux.HandleFunc("/api/upload-avatar", app.UploadAvatarHandler)
 	mux.HandleFunc("/api/upload-post-image", app.UploadPostImageHandler)
 
-	// set a middleware for rate limiter
-	handler := app.RateLimitMiddleware(mux)
+	// middlewares — CORS first, then rate limiter
+	handler := corsMiddleware(app.RateLimitMiddleware(mux))
 
 	// start the server app
 	fmt.Println("Server started at http://localhost:8080/")
