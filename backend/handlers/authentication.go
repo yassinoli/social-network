@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
+
 type ContextKey string
 
 const UserKey ContextKey = "userID"
@@ -292,6 +293,37 @@ func (app *App) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+
+	// Get session token from cookie
+	cookie, err := r.Cookie("session_token")
+	if err != nil {
+		if err == http.ErrNoCookie {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
+			return
+		}
+		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Bad request"})
+		return
+	}
+
+	sessionToken := cookie.Value
+
+	// Clear session token in database
+	_, err = app.DB.Exec("UPDATE users SET session_token = NULL, session_expiration = NULL WHERE session_token = ?", sessionToken)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to logout"})
+		return
+	}
+
+	// Clear cookie
+	clearedCookie := &http.Cookie{
+		Name:     "session_token",
+		Value:    "",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	}
+
+	w.Header().Set("Set-Cookie", clearedCookie.String())
 
 	writeJSON(w, http.StatusOK, map[string]string{
 		"message": "Logout successful",

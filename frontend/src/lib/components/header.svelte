@@ -74,6 +74,29 @@
     nickname = localStorage.getItem('nickname');
     about_me = localStorage.getItem('about_me');
   });
+
+  // logout function that clears the local storage and redirects to the login page
+  async function logout() {
+    localStorage.clear();
+    await fetch('http://localhost:8080/api/logout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+      .then((response) => {
+        if (response.ok) {
+          console.log('Logged out successfully');
+        } else {
+          console.error('Logout failed');
+        }
+      })
+      .catch((error) => {
+        console.error('Error during logout:', error);
+      });
+    window.location.href = '/';
+  }
+  
 </script>
 
 <nav>
@@ -104,7 +127,7 @@
         <img src={defaultAvatar} alt="current user" />
       {/if}
     </a>
-    <button class="logout-button">
+    <button class="logout-button" on:click={logout()}>
       <img src={logoutIcon} alt="log out button" />
     </button>
   </div>
