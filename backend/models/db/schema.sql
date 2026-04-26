@@ -1,5 +1,4 @@
 PRAGMA foreign_keys = ON;
-
 -- Users table - core user information
 CREATE TABLE users (
     id TEXT PRIMARY KEY,
@@ -15,7 +14,6 @@ CREATE TABLE users (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
-
 -- Follow requests - pending follow requests
 CREATE TABLE follow_requests (
     id TEXT PRIMARY KEY,
@@ -27,7 +25,6 @@ CREATE TABLE follow_requests (
     FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(follower_id, following_id)
 );
-
 -- Followers - established follow relationships
 CREATE TABLE followers (
     id TEXT PRIMARY KEY,
@@ -38,7 +35,6 @@ CREATE TABLE followers (
     FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(follower_id, following_id)
 );
-
 -- Posts table
 CREATE TABLE posts (
     id TEXT PRIMARY KEY,
@@ -50,9 +46,9 @@ CREATE TABLE posts (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE SET NULL
+    FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE
+    SET NULL
 );
-
 -- Post privacy recipients (for private posts)
 CREATE TABLE post_recipients (
     id TEXT PRIMARY KEY,
@@ -62,7 +58,6 @@ CREATE TABLE post_recipients (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(post_id, user_id)
 );
-
 -- Comments table
 CREATE TABLE comments (
     id TEXT PRIMARY KEY,
@@ -74,7 +69,6 @@ CREATE TABLE comments (
     FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
     FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
 );
-
 -- Groups table
 CREATE TABLE groups (
     id TEXT PRIMARY KEY,
@@ -85,7 +79,6 @@ CREATE TABLE groups (
     type TEXT NOT NULL,
     FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE CASCADE
 );
-
 -- Group membership requests
 CREATE TABLE group_requests (
     id TEXT PRIMARY KEY,
@@ -97,7 +90,6 @@ CREATE TABLE group_requests (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(group_id, user_id)
 );
-
 -- Group memberships
 CREATE TABLE group_members (
     id TEXT PRIMARY KEY,
@@ -108,7 +100,6 @@ CREATE TABLE group_members (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(group_id, user_id)
 );
-
 -- Group invitations
 CREATE TABLE group_invitations (
     id TEXT PRIMARY KEY,
@@ -122,7 +113,6 @@ CREATE TABLE group_invitations (
     FOREIGN KEY (invitee_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(group_id, invitee_id)
 );
-
 -- Events table (group events)
 CREATE TABLE events (
     id TEXT PRIMARY KEY,
@@ -135,7 +125,6 @@ CREATE TABLE events (
     FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
 );
-
 -- Event responses
 CREATE TABLE event_responses (
     id TEXT PRIMARY KEY,
@@ -147,7 +136,6 @@ CREATE TABLE event_responses (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(event_id, user_id)
 );
-
 -- Private chats between users
 CREATE TABLE chat_threads (
     id TEXT PRIMARY KEY,
@@ -158,7 +146,6 @@ CREATE TABLE chat_threads (
     FOREIGN KEY (participant2_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(participant1_id, participant2_id)
 );
-
 -- Group chat threads
 CREATE TABLE group_chat_threads (
     id TEXT PRIMARY KEY,
@@ -167,7 +154,6 @@ CREATE TABLE group_chat_threads (
     FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
     UNIQUE(group_id)
 );
-
 -- Messages table (both private and group chats)
 CREATE TABLE messages (
     id TEXT PRIMARY KEY,
@@ -178,7 +164,6 @@ CREATE TABLE messages (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
 );
-
 -- Thread type mapping
 CREATE TABLE thread_types (
     thread_id TEXT PRIMARY KEY,
@@ -188,7 +173,6 @@ CREATE TABLE thread_types (
     FOREIGN KEY (thread_id) REFERENCES group_chat_threads(id) ON DELETE CASCADE,
     FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
 );
-
 -- Notifications table
 CREATE TABLE notifications (
     id TEXT PRIMARY KEY,

@@ -44,10 +44,16 @@ func main() {
 	mux.HandleFunc("/api/logout", app.LogoutHandler)
 
 	// USERS & PROFILES
+	mux.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
 	mux.HandleFunc("/api/users", app.UsersHandler)
-	mux.HandleFunc("/api/profile/{id}", app.ProfileHandler)
-	mux.HandleFunc("/api/profile/{id}/public", app.ToggleProfilePublicHandler)
+	mux.HandleFunc("/api/users/{user_id}", app.ProfileHandler)
+	// mux.HandleFunc("/api/profile/{id}", app.ProfileHandler)
+	mux.HandleFunc("/api/users/{id}/privacy", app.ToggleProfilePublicHandler)
+	// mux.HandleFunc("/api/profile/{id}/public", app.ToggleProfilePublicHandler)
 	mux.HandleFunc("/api/profile/{id}/update", app.UpdateProfileHandler)
+	mux.HandleFunc("/api/users/{id}/posts", app.GetPostsHandler)
+	mux.HandleFunc("/api/users/{id}/followers", app.GetFollowersHandler)
+	mux.HandleFunc("/api/users/{id}/following", app.GetFollowingHandler)
 
 	// FOLLOWERS
 	mux.HandleFunc("/api/follow/{id}", app.FollowRequestHandler)
