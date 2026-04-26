@@ -11,6 +11,7 @@
   import randomImage from '$lib/assets/random-image.jpeg';
   import messages from '$lib/assets/messages.svg';
   import notifications from '$lib/assets/notifications.svg';
+  import Header from '$lib/components/header.svelte';
   // import comments from '$lib/assets/comments.svg';  // ligne import
   let now = Date.now();
   let interval;
@@ -42,24 +43,7 @@
 
 <main>
   <div class="container">
-    <nav>
-      <div class="website-name">X</div>
-      <div class="group-links">
-        <a href="#" class="current-link">Home</a>
-        <a href="#">Messages</a>
-      </div>
-      <div class="user-profile-messages-notifications">
-        <div class="notifications">
-          <img src={notifications} alt="notifications" />
-        </div>
-        <div class="messages-notifications">
-          <img src={messages} alt="messages notifications" />
-        </div>
-        <div class="header-current-user-picture">
-          <img src={ownerPicture} alt="current user picture" />
-        </div>
-      </div>
-    </nav>
+    <Header />
     <div class="left">
       <div>
         <div class="search">
