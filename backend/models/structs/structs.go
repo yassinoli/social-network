@@ -1,18 +1,29 @@
 package structs
 
-import "time"
+import (
+	"database/sql"
+	"time"
+)
 
 type User struct {
-	Id       int
-	Username string
-	LoggedIn bool
+	Id              string         `json:"id"`
+	Username        string         `json:"nickname"`
+	Firstname       string         `json:"ln"`
+	Lastname        string         `json:"fn"`
+	Avatar          sql.NullString `json:"avatar"`
+	TimeOfLastMessg time.Time      `json:"time"`
+	LoggedIn        bool           `json:"loggedin"`
 }
+
 type Message struct {
-	Id         int
-	SenderId   int
-	ReceiverId int
-	Content    string
-	Created_at time.Time
+	Type          string          `json:"type"`
+	Id            string          `json:"id"`
+	Sender        User            `json:"sender"`
+	Reciver       User            `json:"reciver"`
+	Content       string          `json:"content"`
+	Created_at    time.Time       `json:"created_at"`
+	GroupRecivers map[string]User `json:"group_recivers"`
+	OnlyMe        bool
 }
 
 type PostLikes struct {

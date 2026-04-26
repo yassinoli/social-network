@@ -36,7 +36,7 @@ CREATE TABLE followers (
     UNIQUE(follower_id, following_id)
 );
 -- Posts table
-CREATE TABLE  posts (
+CREATE TABLE posts (
     id TEXT PRIMARY KEY,
     author_id TEXT NOT NULL,
     content TEXT,
@@ -59,7 +59,7 @@ CREATE TABLE post_recipients (
     UNIQUE(post_id, user_id)
 );
 -- Comments table
-CREATE TABLE  comments (
+CREATE TABLE comments (
     id TEXT PRIMARY KEY,
     post_id TEXT NOT NULL,
     author_id TEXT NOT NULL,
@@ -69,8 +69,7 @@ CREATE TABLE  comments (
     FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
     FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
 );
-
-CREATE TABLE  post_reactions (
+CREATE TABLE post_reactions (
     userId TEXT NOT NULL,
     postId TEXT NOT NULL,
     PRIMARY KEY(userId, postId),
@@ -144,42 +143,15 @@ CREATE TABLE event_responses (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(event_id, user_id)
 );
--- Private chats between users
-CREATE TABLE chat_threads (
-    id TEXT PRIMARY KEY,
-    participant1_id TEXT NOT NULL,
-    participant2_id TEXT NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (participant1_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (participant2_id) REFERENCES users(id) ON DELETE CASCADE,
-    UNIQUE(participant1_id, participant2_id)
-);
--- Group chat threads
-CREATE TABLE group_chat_threads (
-    id TEXT PRIMARY KEY,
-    group_id TEXT NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
-    UNIQUE(group_id)
-);
 -- Messages table (both private and group chats)
-CREATE TABLE messages (
+CREATE TABLE IF NOT EXISTS messages (
     id TEXT PRIMARY KEY,
-    thread_id TEXT NOT NULL,
+    reciever_id TEXT NOT NULL,
     sender_id TEXT NOT NULL,
-    content TEXT NOT NULL,
-    is_emoji BOOLEAN DEFAULT FALSE,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
-);
--- Thread type mapping
-CREATE TABLE thread_types (
-    thread_id TEXT PRIMARY KEY,
     type TEXT NOT NULL CHECK (type IN ('private', 'group')),
-    group_id TEXT,
-    FOREIGN KEY (thread_id) REFERENCES chat_threads(id) ON DELETE CASCADE,
-    FOREIGN KEY (thread_id) REFERENCES group_chat_threads(id) ON DELETE CASCADE,
-    FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
+    content TEXT NOT NULL,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
 );
 -- Notifications table
 CREATE TABLE notifications (

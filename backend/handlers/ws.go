@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"social-network/models/structs"
 	models "social-network/models/structs"
 
 	"github.com/gorilla/websocket"
@@ -28,10 +29,17 @@ type ClientsHub struct {
 }
 
 type Client struct {
-	ID   int
-	Hub  *ClientsHub
-	Conn *websocket.Conn
-	Send chan []byte
+	ID      string
+	Hub     *ClientsHub
+	Conn    *websocket.Conn
+	Send    chan []byte
+	friends map[string]*models.User
+}
+type UpdateUi struct {
+	Type    string                  `json:"type"`
+	Message bool                    `json:"updateUi"`
+	Friends map[string]*models.User `json:"friends"`
+	Id      string                  `json:"id"`
 }
 
 func (c *Client) ReadFromSocketConnection() {
@@ -76,40 +84,16 @@ func (c *Client) ReadFromSocketConnection() {
 				UserID     int  `json:"id"`
 				ReceiverID int  `json:"receiverID"`
 			}
+
 			informUser := &typingInProgress{
 				Message:    true,
 				UserID:     originalReq.UserID,
 				ReceiverID: originalReq.ReceiverID,
 			}
+
 			data, _ := json.Marshal(informUser)
 			c.Hub.Broadcast <- data
 		} else {
-			dataObj := map[string]interface{}{
-				"receiverID": originalReq.ReceiverID,
-				"content":    originalReq.Content,
-			}
-
-			jsonData, err := json.Marshal(dataObj)
-			if err != nil {
-				fmt.Println(err)
-			}
-
-			req, err := http.NewRequest("POST", "http://localhost:8080/api/send-message",
-				bytes.NewBuffer(jsonData))
-			if err != nil {
-				fmt.Println(err)
-			}
-
-			req.Header.Set("Content-Type", "application/json")
-			req.Header.Set("Authorization", "Basic "+originalReq.SessionID) // Your sessionID as base64(username:password)
-
-			client := &http.Client{}
-			resp, err := client.Do(req)
-			if err != nil {
-				fmt.Println(err)
-			}
-			defer resp.Body.Close()
-
 			type safeData struct {
 				UserID       int    `json:"id"`
 				ReceiverID   int    `json:"receiverID"`
@@ -168,14 +152,22 @@ func (c *Client) WriteToSocketConnection() {
 
 func (app *App) ServeWsHandler(w http.ResponseWriter, r *http.Request) {
 	Upgrader := websocket.Upgrader{}
-	w.Header().Set("Content-Type", "application/json")
 
-	var user models.UserLogInInfo
-	// sessionID := r.URL.Query().Get("sessionID")
+	Upgrader.CheckOrigin = func(r *http.Request) bool {
+		return true
+	}
+	w.Header().Set("Content-Type", "application/json")
+	/* user := r.Context().Value("userID") */
+	user, ok := r.Context().Value("user").(structs.User)
+	if !ok {
+		fmt.Println("User not found in context")
+		// handle error
+		return
+	}
 
 	// check if the user is logged in
 	// user.UserID, user.Username, user.LoggedIn = SessionChecker(app, sessionID)
-	if !user.LoggedIn || user.UserID == 0 {
+	if user.Id == " " {
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(models.ApiError{Error: "unauthorized"})
 		return
@@ -183,16 +175,22 @@ func (app *App) ServeWsHandler(w http.ResponseWriter, r *http.Request) {
 
 	conn, err := Upgrader.Upgrade(w, r, nil)
 	if err != nil {
+
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(models.ApiError{Error: "Upgrade failed"})
 		return
 	}
-
+	friends, err := ExtractUserFolowingAndFollowers(app, user.Id)
+	if err != nil {
+		SendResponceStatus(w, http.StatusInternalServerError, "server")
+		return
+	}
 	client := &Client{
-		ID:   user.UserID,
-		Hub:  app.Hub,
-		Conn: conn,
-		Send: make(chan []byte, 256),
+		ID:      user.Id,
+		Hub:     app.Hub,
+		Conn:    conn,
+		Send:    make(chan []byte, 256),
+		friends: friends,
 	}
 
 	client.Hub.Register <- client
@@ -202,55 +200,75 @@ func (app *App) ServeWsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ClientsHub) Run() {
-	type UpdateUi struct {
-		Message bool `json:"updateUi"`
-	}
 	updateData := &UpdateUi{
-		Message: true,
+		Type: "log",
 	}
-	data, _ := json.Marshal(updateData)
+
 	for {
 		select {
 		case client := <-h.Register:
 			h.Clients[client] = true
-			BroadcastMessage(h, data)
+			updateData.Friends = client.friends
+			updateData.Id = client.ID
+			updateData.Message = true
+			BroadcastMessage(h, updateData)
 		case client := <-h.Unregister:
 			if _, ok := h.Clients[client]; ok {
+				updateData.Id = client.ID
 				delete(h.Clients, client)
 				close(client.Send)
 			}
-			BroadcastMessage(h, data)
+
+			updateData.Friends = client.friends
+			updateData.Message = false
+			BroadcastMessage(h, updateData)
 		case message := <-h.Broadcast:
-			type MessagePayload struct {
-				UserID     int    `json:"id"`
-				ReceiverID int    `json:"receiverID"`
-				Content    string `json:"content"`
-			}
-			var MessageAsJson MessagePayload
+			var MessageAsJson structs.Message
 			json.Unmarshal(message, &MessageAsJson)
-			for client := range h.Clients {
-				if client.ID == MessageAsJson.UserID || client.ID == MessageAsJson.ReceiverID {
-					select {
-					case client.Send <- message:
-						// Sent OK
-					default:
-						// Client full, close it
-						close(client.Send)
-						delete(h.Clients, client)
+			if MessageAsJson.Type == "private" {
+				for client := range h.Clients {
+					if client.ID == MessageAsJson.Sender.Id || client.ID == MessageAsJson.Reciver.Id {
+						if MessageAsJson.OnlyMe && client.ID != MessageAsJson.Sender.Id {
+							continue
+						}
+						select {
+						case client.Send <- message:
+						default:
+							// Client full, close it
+							close(client.Send)
+							delete(h.Clients, client)
+						}
+					}
+				}
+			} else {
+				for client := range h.Clients {
+					if _, OK := MessageAsJson.GroupRecivers[client.ID]; OK {
+						select {
+						case client.Send <- message:
+						default:
+							// Client full, close it
+							close(client.Send)
+							delete(h.Clients, client)
+						}
 					}
 				}
 			}
+
 		}
 	}
 }
 
-func BroadcastMessage(h *ClientsHub, message []byte) {
+func BroadcastMessage(h *ClientsHub, message *UpdateUi) {
+	data, _ := json.Marshal(message)
+
 	for client := range h.Clients {
-		select {
-		case client.Send <- message:
-		default:
-			close(client.Send)
-			delete(h.Clients, client)
+		if _, ok := message.Friends[client.ID]; ok {
+			select {
+			case client.Send <- data:
+			default:
+				close(client.Send)
+				delete(h.Clients, client)
+			}
 		}
 	}
 }
