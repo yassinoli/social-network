@@ -96,7 +96,6 @@
       });
     window.location.href = '/';
   }
-  
 </script>
 
 <nav>
@@ -127,7 +126,7 @@
         <img src={defaultAvatar} alt="current user" />
       {/if}
     </a>
-    <button class="logout-button" on:click={logout()}>
+    <button class="logout-button" on:click={logout}>
       <img src={logoutIcon} alt="log out button" />
     </button>
   </div>
