@@ -55,12 +55,13 @@ type Post struct {
 }
 
 type Comment struct {
-	ID           string `json:"id"`
-	PostID       string `json:"post_id"`
-	AuthorID     string `json:"author_id"`
-	Content      string `json:"content"`
-	ImagePath    string `json:"image_path"`
-	CreationDate string `json:"created_at"`
+	ID           string  `json:"id"`
+	PostID       string  `json:"post_id"`
+	AuthorID     string  `json:"author_id"`
+	AuthorName   string  `json:"author_name"`
+	Content      string  `json:"content"`
+	ImagePath    *string `json:"image_path"`
+	CreationDate string  `json:"created_at"`
 }
 
 type UserInformation struct {

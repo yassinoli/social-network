@@ -95,19 +95,12 @@ func main() {
 		fmt.Println("Static request:", r.URL.Path)
 		http.StripPrefix("/static/", http.FileServer(http.Dir(staticPath))).ServeHTTP(w, r)
 	}))
-	mux.HandleFunc("/api/posts", app.PostsHandler) // GET all visible posts
+	mux.HandleFunc("/api/posts", app.PostsHandler)
 	mux.HandleFunc("/api/create-post", app.CreatePostHandler)
-	mux.HandleFunc("/api/post/{id}", app.PostViewerHandler)
-	mux.HandleFunc("/api/delete-post/{id}", app.DeletePostHandler)
-	mux.HandleFunc("/api/like-post/{id}", app.LikePostHandler)
-	mux.HandleFunc("/api/unlike-post/{id}", app.UnlikePostHandler)
+	mux.HandleFunc("/api/like-post", app.LikePostHandler)
 
 	// COMMENTS
 	mux.HandleFunc("/api/add-comment", app.AddCommentHandler)
-	mux.HandleFunc("/api/comment/{id}", app.GetCommentsHandler)
-	mux.HandleFunc("/api/delete-comment/{id}", app.DeleteCommentHandler)
-	mux.HandleFunc("/api/like-comment/{id}", app.LikeCommentHandler)
-	mux.HandleFunc("/api/unlike-comment/{id}", app.UnlikeCommentHandler)
 
 	// GROUPS
 	mux.HandleFunc("/api/groups", app.GroupsHandler) // Browse all groups

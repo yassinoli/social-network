@@ -9,6 +9,7 @@
   import messages from '$lib/assets/messages.svg';
   import notifications from '$lib/assets/notifications.svg';
   import logoutIcon from '$lib/assets/logout.svg';
+  import defaultAvatar from '$lib/assets/default.jpeg';
   // import comments from '$lib/assets/comments.svg';  // ligne import
 
   /**
@@ -56,13 +57,10 @@
         return;
       }
       const homeData = await res.json();
-      console.log(homeData);
-
       posts = homeData.posts;
       comments = homeData.comments || {};
       likecount = homeData.reactionStats || {};
-      // console.log('here comment', homeData.comments);
-      // console.log('here posts', homeData.posts);
+      console.log(comments);
     } catch (error) {
       console.error('error:', error);
     }
@@ -362,16 +360,15 @@
     <div class="comments-body">
       <div class="all-comments-container">
         <button class="close-comments-body" on:click={hideComments}>Close</button>
-
-        {#each comments[postId] || [] as commentaire}
+        {#each comments[postId] || [] as commentFromAllComments}
           <div class="comment">
-            <img class="avatar" src="https://i.pravatar.cc/50?img=3" alt="User" />
+            <img class="avatar" src={commentFromAllComments.image_path == null ? defaultAvatar : 'http://localhost:8080/' + commentFromAllComments.image_path} alt="User" />
             <div class="comment-body">
               <div class="comment-header">
-                <span class="username">{commentaire.author_id}</span>
-                <span class="date">{formatDate(commentaire.created_at, 'comment')}</span>
+                <span class="username">{commentFromAllComments.author_name}</span>
+                <span class="date">{formatDate(commentFromAllComments.created_at, 'comment')}</span>
               </div>
-              <div class="content">{commentaire.content}</div>
+              <div class="content">{commentFromAllComments.content}</div>
             </div>
           </div>
         {/each}

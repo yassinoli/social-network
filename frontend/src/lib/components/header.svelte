@@ -239,8 +239,8 @@
     border-radius: 50% !important;
   }
   .header-current-user-picture > img {
-    width: 50px !important;
-    height: auto !important;
+    width: auto !important;
+    height: 50px !important;
   }
   .logout-button {
     width: 30px !important;

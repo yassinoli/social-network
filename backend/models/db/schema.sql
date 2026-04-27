@@ -65,6 +65,7 @@ CREATE TABLE comments (
     id TEXT PRIMARY KEY,
     post_id TEXT NOT NULL,
     author_id TEXT NOT NULL,
+    author_name TEXT NOT NULL, 
     content TEXT NOT NULL,
     image_path TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,

@@ -29,7 +29,7 @@ func (app *App) GetAllPosts(r *http.Request) ([]structs.Post, error) {
 }
 
 func (app *App) CanSeePost(ctx context.Context, post structs.Post) bool {
-	var userID string = ctx.Value(UserKey).(string)
+	var userID string = ctx.Value(idG).(string)
 	if post.UserID == userID {
 		return true
 	}
@@ -100,7 +100,7 @@ func SortPostsByDate(posts []structs.Post) {
 }
 
 func (app *App) GetAllComments() (map[string][]structs.Comment, error) {
-	query := `SELECT id, post_id, author_id, content, image_path, created_at FROM comments`
+	query := `SELECT id, post_id, author_id,author_name, content, image_path, created_at FROM comments`
 	return app.SelectAllComments(query)
 }
 
@@ -118,6 +118,7 @@ func (app *App) SelectAllComments(query string) (map[string][]structs.Comment, e
 			&c.ID,
 			&c.PostID,
 			&c.AuthorID,
+			&c.AuthorName,
 			&c.Content,
 			&c.ImagePath,
 			&c.CreationDate,

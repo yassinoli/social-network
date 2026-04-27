@@ -18,9 +18,6 @@ import (
 
 func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	userID := r.Context().Value(UserKey)
-	fmt.Println("USER ID IN POSTS HANDLER:", userID)
-
 	if r.Method != http.MethodGet {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Method Not Allowed"})
@@ -45,6 +42,7 @@ func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(structs.ApiError{Error: "Cannot get comments"})
 		return
 	}
+
 	likes, err := app.GetAllLikes()
 	if err != nil {
 		fmt.Println("GET ALL LIKES ERROR:", err)
@@ -60,8 +58,8 @@ func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	userID := r.Context().Value(UserKey)
-	fmt.Println("USER ID IN CREATE POST HANDLER:", userID)
+	userID := r.Context().Value(idG)
+
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -80,8 +78,6 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"error": "Failed to parse form"})
 		return
 	}
-
-	// fake session — remplacer par la vraie session plus tard
 
 	description, ok := r.PostForm["description"]
 	if !ok {
@@ -103,12 +99,13 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"error": "Please provide a description"})
 		return
 	}
-	println("++++++++++++++++++++++++++")
+
 	privacy := r.FormValue("privacy")
 
 	if privacy == "" {
 		privacy = "public"
 	}
+
 	if privacy != "public" && privacy != "followers" && privacy != "private" {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Invalid privacy value"})
@@ -192,48 +189,15 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// func (app *App) IsFollower()
-func (app *App) PostViewerHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-}
-
-func (app *App) DeletePostHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-}
-
 func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	userID := r.Context().Value(UserKey)
+	userID := r.Context().Value(idG)
 	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Method Not Allowed"})
 		return
 	}
 
-	// cookie, err := r.Cookie("session")
-	// if err != nil || cookie.Value == "" {
-	// 	w.WriteHeader(http.StatusUnauthorized)
-	// 	json.NewEncoder(w).Encode(map[string]string{"error": "Please login first"})
-	// 	return
-	// }
-
-	// var userID int
-	// err = database.DataBase.QueryRow("SELECT id FROM users WHERE session = ?", cookie.Value).Scan(&userID)
-	// if err == sql.ErrNoRows {
-	// 	w.WriteHeader(http.StatusUnauthorized)
-	// 	json.NewEncoder(w).Encode(map[string]string{"error": "Invalid session"})
-	// 	return
-	// } else if err != nil {
-	// 	w.WriteHeader(http.StatusInternalServerError)
-	// 	json.NewEncoder(w).Encode(map[string]string{"error": "Internal Server Error"})
-	// 	return
-	// }
-
-	// if err := r.ParseForm(); err != nil {
-	// 	w.WriteHeader(http.StatusBadRequest)
-	// 	json.NewEncoder(w).Encode(map[string]string{"error": "Invalid form data"})
-	// 	return
-	// }
 	postIDStr := r.FormValue("postId")
 	if postIDStr == "" {
 		w.WriteHeader(http.StatusBadRequest)
@@ -241,14 +205,6 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// postID, err := strconv.Atoi(postIDStr)
-	// if err != nil || postID <= 0 {
-	// 	w.WriteHeader(http.StatusBadRequest)
-	// 	json.NewEncoder(w).Encode(map[string]string{"error": "Invalid post ID"})
-	// 	return
-	// }
-
-	// Vérifier que le post existe
 	var postExists int
 	err := app.DB.QueryRow("SELECT COUNT(*) FROM posts WHERE id = ?", postIDStr).Scan(&postExists)
 	if err != nil || postExists == 0 {
@@ -257,7 +213,6 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Vérifier si le like existe déjà
 	// SELECT COUNT(*) : “Count how many rows exist in a table (or match a condition)”
 	var count int
 	err = app.DB.QueryRow("SELECT COUNT(*) FROM post_reactions WHERE userId = ? AND postId = ?", userID, postIDStr).Scan(&count)
@@ -268,7 +223,7 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if count > 0 {
-		// Already liked → remove it
+		// Already liked  remove it
 		_, err = app.DB.Exec("DELETE FROM post_reactions WHERE userId = ? AND postId = ?", userID, postIDStr)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
@@ -276,7 +231,7 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		// Not liked yet → add it
+		// Not liked yet  add it
 		_, err = app.DB.Exec("INSERT INTO post_reactions (userId, postId) VALUES (?, ?)", userID, postIDStr)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
@@ -292,12 +247,11 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 		likesCount = 0
 	}
 
-	// Est-ce que l'utilisateur a liké maintenant ?
 	var liked bool
 	if count == 0 {
-		liked = true // on vient d'ajouter
+		liked = true
 	} else {
-		liked = false // on vient de supprimer
+		liked = false
 	}
 
 	w.WriteHeader(http.StatusOK)
@@ -306,8 +260,4 @@ func (app *App) LikePostHandler(w http.ResponseWriter, r *http.Request) {
 		"liked":      liked,
 		"message":    "Reaction processed successfully",
 	})
-}
-
-func (app *App) UnlikePostHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
 }

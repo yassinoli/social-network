@@ -18,10 +18,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type ContextKey string
-
-const UserKey ContextKey = "userID"
-
 func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method == http.MethodOptions {
@@ -393,6 +389,22 @@ func nullableString(value string) sql.NullString {
 	}
 }
 
+type ContextKey string
+
+const (
+	idG                ContextKey = "id"
+	emailG             ContextKey = "email"
+	firstNameG         ContextKey = "firstName"
+	lastNameG          ContextKey = "lastName"
+	dateOfBirthG       ContextKey = "dateOfBirth"
+	avatarpathG        ContextKey = "avatarpath"
+	nicknameG          ContextKey = "nickname"
+	aboutMeG           ContextKey = "aboutMe"
+	isPrivateG         ContextKey = "isPrivate"
+	sessionTokenG      ContextKey = "sessionToken"
+	sessionExpirationG ContextKey = "sessionExpiration"
+)
+
 // new middleware to check if user is authenticated based on session token cookie
 func (app *App) AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -404,6 +416,8 @@ func (app *App) AuthMiddleware(next http.Handler) http.Handler {
 
 		// check for session token cookie
 		cookie, err := r.Cookie("session_token")
+		fmt.Println(cookie)
+		fmt.Println(err)
 		if err != nil {
 			if err == http.ErrNoCookie {
 				fmt.Println("No session token cookie found")
@@ -413,12 +427,21 @@ func (app *App) AuthMiddleware(next http.Handler) http.Handler {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Bad request"})
 			return
 		}
-
 		sessionToken := cookie.Value
-
-		var userID string
-		var sessionExpiration time.Time
-		err = app.DB.QueryRow("SELECT id, session_expiration FROM users WHERE session_token = ?", sessionToken).Scan(&userID, &sessionExpiration)
+		type userData struct {
+			id                string
+			email             string
+			firstName         string
+			lastName          string
+			dateOfBirth       time.Time
+			avatarpath        *string
+			nickname          *string
+			aboutMe           *string
+			isPrivate         bool
+			sessionExpiration time.Time
+		}
+		var tmp userData
+		err = app.DB.QueryRow("SELECT id,email,first_name,last_name,date_of_birth,avatar_path , nickname,about_me,is_private, session_expiration FROM users WHERE session_token = ?", sessionToken).Scan(&tmp.id, &tmp.email, &tmp.firstName, &tmp.lastName, &tmp.dateOfBirth, &tmp.avatarpath, &tmp.nickname, &tmp.aboutMe, &tmp.isPrivate, &tmp.sessionExpiration)
 		if err != nil {
 			if err == sql.ErrNoRows {
 				fmt.Println("Invalid session token:", sessionToken)
@@ -429,7 +452,7 @@ func (app *App) AuthMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		if time.Now().After(sessionExpiration) {
+		if time.Now().After(tmp.sessionExpiration) {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Session expired"})
 			return
 		}
@@ -438,10 +461,38 @@ func (app *App) AuthMiddleware(next http.Handler) http.Handler {
 
 		// Add value to context
 
-		ctx := context.WithValue(r.Context(), UserKey, userID)
-		// Create a new request with updated context
+		ctx := context.WithValue(r.Context(), idG, tmp.id)
 		r = r.WithContext(ctx)
-		fmt.Println("Authenticated user ID:", userID)
+
+		ctx = context.WithValue(r.Context(), emailG, tmp.email)
+		r = r.WithContext(ctx)
+
+		ctx = context.WithValue(r.Context(), firstNameG, tmp.firstName)
+		r = r.WithContext(ctx)
+
+		ctx = context.WithValue(r.Context(), lastNameG, tmp.lastName)
+		r = r.WithContext(ctx)
+
+		ctx = context.WithValue(r.Context(), dateOfBirthG, tmp.dateOfBirth)
+		r = r.WithContext(ctx)
+
+		ctx = context.WithValue(r.Context(), avatarpathG, tmp.avatarpath)
+		r = r.WithContext(ctx)
+
+		ctx = context.WithValue(r.Context(), nicknameG, tmp.nickname)
+		r = r.WithContext(ctx)
+
+		ctx = context.WithValue(r.Context(), aboutMeG, tmp.aboutMe)
+		r = r.WithContext(ctx)
+
+		ctx = context.WithValue(r.Context(), isPrivateG, tmp.isPrivate)
+		r = r.WithContext(ctx)
+
+		ctx = context.WithValue(r.Context(), sessionTokenG, sessionToken)
+		r = r.WithContext(ctx)
+
+		ctx = context.WithValue(r.Context(), sessionExpirationG, tmp.sessionExpiration)
+		r = r.WithContext(ctx)
 		next.ServeHTTP(w, r)
 	})
 }
