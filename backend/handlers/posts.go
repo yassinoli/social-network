@@ -179,13 +179,7 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success":     true,
-		"message":     "Post created successfully",
-		"postId":      postID,
-		"description": description[0],
-		"imageUrl":    imagePath,
-		"privacy":     privacy,
-		"date":        timeNow,
+		"success": true,
 	})
 }
 

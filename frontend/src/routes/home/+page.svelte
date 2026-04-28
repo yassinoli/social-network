@@ -156,12 +156,14 @@
     console.log('like data:', data);
   }
 
+  const userID = localStorage.getItem('user_id');
+
   /**
    * @param {string | number} postId
    */
   function isLiked(postId) {
     const postLikes = likecount[postId] || [];
-    return postLikes.some((/** @type {{ userid: string; }} */ l) => l.userid === 'fake-user-001');
+    return postLikes.some((l) => l.userid === userID);
   }
 
   // success and fail message for publish post
