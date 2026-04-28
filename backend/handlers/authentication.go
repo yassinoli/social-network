@@ -95,9 +95,6 @@ func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.SetCookie(w, cookie)
-
-	fmt.Println("Session token set in cookie", sessionToken)
-
 	writeJSON(w, http.StatusOK, map[string]string{
 		"id":            id_db,
 		"email":         email_db,
@@ -279,7 +276,7 @@ func (app *App) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-
+	fmt.Println("LogoutHandler called with method:", r.Method)
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -302,25 +299,30 @@ func (app *App) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sessionToken := cookie.Value
-
+	fmt.Println("Logging out session token:", sessionToken)
 	// Clear session token in database
 	_, err = app.DB.Exec("UPDATE users SET session_token = NULL, session_expiration = NULL WHERE session_token = ?", sessionToken)
 	if err != nil {
+		fmt.Println("im here")
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to logout"})
 		return
 	}
 
-	// Clear cookie
 	clearedCookie := &http.Cookie{
 		Name:     "session_token",
 		Value:    "",
+		Path:     "/",
 		HttpOnly: true,
 		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
+		MaxAge:   -1,
 	}
 
-	w.Header().Set("Set-Cookie", clearedCookie.String())
+	http.SetCookie(w, clearedCookie)
 
+	writeJSON(w, http.StatusOK, map[string]string{
+		"message": "Logout successful",
+	})
 	writeJSON(w, http.StatusOK, map[string]string{
 		"message": "Logout successful",
 	})
@@ -334,16 +336,6 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 func newID() (string, error) {
 	return uuid.NewString(), nil
 }
-
-// func hashPassword(password string) (string, error) {
-// 	salt := make([]byte, 16)
-// 	if _, err := rand.Read(salt); err != nil {
-// 		return "", err
-// 	}
-
-//		sum := sha256.Sum256(append(salt, []byte(password)...))
-//		return fmt.Sprintf("%x:%x", salt, sum), nil
-//	}
 
 func hashPassword(password string) (string, error) {
 	bytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)

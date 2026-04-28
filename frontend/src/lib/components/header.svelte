@@ -77,23 +77,20 @@
 
   // logout function that clears the local storage and redirects to the login page
   async function logout() {
-    localStorage.clear();
-    await fetch('http://localhost:8080/api/logout', {
+    const response = await fetch('http://localhost:8080/api/logout', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-    })
-      .then((response) => {
-        if (response.ok) {
-          console.log('Logged out successfully');
-        } else {
-          console.error('Logout failed');
-        }
-      })
-      .catch((error) => {
-        console.error('Error during logout:', error);
-      });
+      credentials: 'include',
+    });
+    if (response.ok) {
+      console.log('Logout successful, clearing local storage and redirecting to login page');
+      console.log('Logged out successfully');
+    } else {
+      console.error('Logout failed');
+    }
+    localStorage.clear();
     window.location.href = '/';
   }
 </script>

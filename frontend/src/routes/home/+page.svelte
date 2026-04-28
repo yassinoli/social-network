@@ -209,6 +209,27 @@
   function closeFailMessage() {
     failMessageState = false;
   }
+
+  let users = [];
+
+  async function fetchUsers() {
+    try {
+      const res = await fetch('http://localhost:8080/api/users', {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        console.log('error :', data.error);
+        return;
+      }
+      const data = await res.json();
+      users = data;
+    } catch (error) {
+      console.error('error:', error);
+    }
+  }
+  fetchUsers();
 </script>
 
 <main>
@@ -235,30 +256,14 @@
     <div class="state-container">
       <div class="suggested-people-container">
         <p class="suggested-people-title">People that you may know</p>
-        <div class="suggested-persone-container">
-          <div class="suggested-persone-picture">
-            <img src={ownerPicture} alt="suggested people" />
-          </div>
-          <p class="suggested-persone-name">Mostafa Haydar</p>
-        </div>
-        <div class="suggested-persone-container">
-          <div class="suggested-persone-picture">
-            <img src={ownerPicture} alt="suggested people" />
-          </div>
-          <p class="suggested-persone-name">Mostafa Haydar</p>
-        </div>
-        <div class="suggested-persone-container">
-          <div class="suggested-persone-picture">
-            <img src={ownerPicture} alt="suggested people" />
-          </div>
-          <p class="suggested-persone-name">Mostafa Haydar</p>
-        </div>
-        <div class="suggested-persone-container">
-          <div class="suggested-persone-picture">
-            <img src={ownerPicture} alt="suggested people" />
-          </div>
-          <p class="suggested-persone-name">Mostafa Haydar</p>
-        </div>
+        {#each users as user}
+          <a href={`/profile/${user.id}`} class="suggested-persone-container">
+            <div class="suggested-persone-picture">
+              <img src={user.avatar_path ? `http://localhost:8080/${user.avatar_path}` : defaultAvatar} alt="suggested people" />
+            </div>
+            <p class="suggested-persone-name">{user.first_name} {user.last_name}</p>
+          </a>
+        {/each}
       </div>
     </div>
 
@@ -493,8 +498,8 @@
     margin-left: 5px;
   }
   .suggested-persone-picture > img {
-    width: 40px;
-    height: auto;
+    width: auto;
+    height: 40px;
   }
   .suggested-persone-name {
     font-size: 14px;
@@ -648,8 +653,8 @@
     border: 2px solid #ebebeb;
   }
   .owner-picture > img {
-    width: 100%;
-    height: auto;
+    width: auto;
+    height: 100%;
   }
   .owner-name-post-date {
     width: auto;
@@ -780,7 +785,8 @@
     border: 2px solid #ebebeb;
   }
   .sender-profile > img {
-    width: 50px;
+    width: auto;
+    height: 100%;
   }
   .sender-name-and-message {
     height: 50px;

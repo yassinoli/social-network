@@ -62,8 +62,40 @@ type profilePost struct {
 	CreatedAt string `json:"created_at"`
 }
 
+func (app *App) GetAllUsers(r *http.Request) ([]profileListUser, error) {
+	rows, err := app.DB.Query("SELECT id, first_name, last_name, COALESCE(nickname, ''), COALESCE(avatar_path, '') FROM users WHERE id != ?", r.Context().Value(idG))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	users := make([]profileListUser, 0)
+	for rows.Next() {
+		var user profileListUser
+		if err := rows.Scan(&user.ID, &user.FirstName, &user.LastName, &user.Nickname, &user.AvatarPath); err != nil {
+			return nil, err
+		}
+
+		user.AvatarPath = publicAssetPath(nullableString(user.AvatarPath))
+		users = append(users, user)
+	}
+
+	return users, rows.Err()
+}
+
 func (app *App) UsersHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	// get all users except the requester
+	users, err := app.GetAllUsers(r)
+	if err != nil {
+		fmt.Println("GET ALL USERS ERROR:", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Cannot get users"})
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(users)
 }
 
 func (app *App) ProfileHandler(w http.ResponseWriter, r *http.Request) {
