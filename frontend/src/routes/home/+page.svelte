@@ -1,5 +1,4 @@
 <script>
-  // @ts-nocheck
   import Header from '$lib/components/header.svelte';
   import ownerPicture from '$lib/assets/images.jpeg';
   import commentsIcon from '$lib/assets/comments.svg';
@@ -10,6 +9,7 @@
   import notifications from '$lib/assets/notifications.svg';
   import logoutIcon from '$lib/assets/logout.svg';
   import defaultAvatar from '$lib/assets/default.jpeg';
+  import { browser } from '$app/environment';
   // import comments from '$lib/assets/comments.svg';  // ligne import
 
   /**
@@ -18,7 +18,7 @@
   let privacy;
   let content = '';
   /**
-   * @type {string | Blob}
+   * @type {string | Blob | null | undefined}
    */
   let imageFile;
   /**
@@ -28,7 +28,7 @@
   let showCommentsState = false;
   let comment = '';
   /**
-   * @type {string | number}
+   * @type {string}
    */
   let postId;
   let comments = {};
@@ -42,9 +42,9 @@
   params.append('image', imageFile);
 
   fetchapi();
+
   async function fetchapi() {
     content = '';
-    imageFile = null;
     comment = '';
     try {
       const res = await fetch('http://localhost:8080/api/posts', {
@@ -96,7 +96,7 @@
   }
 
   /**
-   * @param {number} id
+   * @param {string} id
    */
 
   function showComments(id) {
@@ -156,14 +156,20 @@
     console.log('like data:', data);
   }
 
-  const userID = localStorage.getItem('user_id');
+  /**
+   * @type {string | null}
+   */
+  let userID = null;
 
+  if (browser) {
+    userID = localStorage.getItem('user_id');
+  }
   /**
    * @param {string | number} postId
    */
   function isLiked(postId) {
     const postLikes = likecount[postId] || [];
-    return postLikes.some((l) => l.userid === userID);
+    return postLikes.some((/** @type {{ userid: string | null; }} */ l) => l.userid === userID);
   }
 
   // success and fail message for publish post
@@ -172,6 +178,9 @@
   let failMessageState = false;
   let failMessage = '';
 
+  /**
+   * @param {string} message
+   */
   function showSuccessMessage(message) {
     successMessage = message;
     successMessageState = true;
@@ -185,6 +194,9 @@
     successMessageState = false;
   }
 
+  /**
+   * @param {string} message
+   */
   function showFailMessage(message) {
     failMessage = message;
     failMessageState = true;
@@ -193,6 +205,10 @@
     }, 3000);
   }
 
+  /**
+   * @param {string | number | Date} date
+   * @param {string} src
+   */
   function formatDate(date, src) {
     const d = new Date(date);
 
@@ -210,6 +226,9 @@
     failMessageState = false;
   }
 
+  /**
+   * @type {any[] | null | undefined}
+   */
   let users = [];
 
   async function fetchUsers() {
@@ -282,7 +301,7 @@
           <div class="attache-file">
             <label for="choose-file">Image (optionnel)</label>
           </div>
-          <input type="file" id="choose-file" class="choose-file" accept="image/jpeg,image/jpg,image/png,image/gif" on:change={(e) => (imageFile = e.currentTarget.files[0])} />
+          <input type="file" id="choose-file" class="choose-file" accept="image/jpeg,image/jpg,image/png,image/gif" on:change={(e) => (imageFile = e.currentTarget.files?.[0])} />
 
           <button class="publish-button" on:click={handlePublish}>publish</button>
         </div>

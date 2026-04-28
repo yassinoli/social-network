@@ -17,6 +17,7 @@ import (
 )
 
 func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
+	fmt.Print("im here inside the get posts ")
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != http.MethodGet {
 		w.WriteHeader(http.StatusMethodNotAllowed)
