@@ -32,16 +32,12 @@ type PostLikes struct {
 }
 
 type Homepage struct {
-	// Logedusers           []int                        `json:"logedusers"`
-	Posts   []Post                 `json:"posts"`
-	Likes   map[string][]PostLikes `json:"reactionStats"`
-	Comment map[string][]Comment   `json:"comments"`
-	// IsLogin              IsLogin                      `json:"isLogin"`
-	// UserReactions        map[int]int                  `json:"userReactions"`
-	// ConnectUserName      string                       `json:"connectUserName"`
-	// CommentReactionStats map[int]CommentReactionStats `json:"commentReactionStats"`
-	// UserCommentReactions map[int]int                  `json:"userCommentReactions"`
-	// AllUsers             []Userinfo                   `json:"allUsers"`
+	Posts      []Post                 `json:"posts"`
+	Likes      map[string][]PostLikes `json:"reactionStats"`
+	Comment    map[string][]Comment   `json:"comments"`
+
+	Followers  []User                 `json:"followers"`
+	Following  []User                 `json:"following"`
 }
 
 type Post struct {

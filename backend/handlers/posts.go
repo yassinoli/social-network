@@ -9,23 +9,26 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-
 	"social-network/helpers"
 	"social-network/models/structs"
-
 	"github.com/google/uuid"
 )
 
 func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Print("im here inside the get posts ")
 	w.Header().Set("Content-Type", "application/json")
+
 	if r.Method != http.MethodGet {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Method Not Allowed"})
 		return
 	}
 
-	var homePage structs.Homepage
+	userID, ok := r.Context().Value(idG).(string)
+	if !ok || userID == "" {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Unauthorized"})
+		return
+	}
 
 	posts, err := app.GetAllPosts(r)
 	if err != nil {
@@ -34,13 +37,20 @@ func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(structs.ApiError{Error: "Cannot get posts"})
 		return
 	}
-	homePage.Posts = posts
 
 	comments, err := app.GetAllComments()
 	if err != nil {
 		fmt.Println("GET ALL COMMENTS ERROR:", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(structs.ApiError{Error: "Cannot get comments"})
+		return
+	}
+
+	followers, err := app.GetFollowers(userID)
+	if err != nil {
+		fmt.Println("GET FOLLOWERS ERROR:", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(structs.ApiError{Error: "Cannot get followers"})
 		return
 	}
 
@@ -51,8 +61,14 @@ func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(structs.ApiError{Error: "Cannot get likes"})
 		return
 	}
-	homePage.Comment = comments
-	homePage.Likes = likes
+
+	homePage := structs.Homepage{
+		Posts:     posts,
+		Comment:   comments,
+		Likes:     likes,
+		Followers: followers,
+	}
+
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(homePage)
 }
