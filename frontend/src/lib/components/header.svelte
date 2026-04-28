@@ -238,6 +238,7 @@
   .header-current-user-picture > img {
     width: auto !important;
     height: 50px !important;
+    background-color: none  !important;
   }
   .logout-button {
     width: 30px !important;
