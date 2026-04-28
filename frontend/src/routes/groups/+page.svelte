@@ -1,5 +1,6 @@
 <script>
-  // export let data;
+  // @ts-nocheck
+  export let data;
   import Header from '$lib/components/header.svelte';
 
   let search = '';
@@ -7,13 +8,7 @@
   let title = '';
   let desc = '';
   let submitting = false;
-  let groupsData = { allGroups: [], myGroups: [] };
-  /**
-   * @type {string | any[] | null | undefined}
-   */
-  let filteredGroups = [];
-
-  // @ts-ignore
+  let groupsData = data.res;
   let activeTab = groupsData?.myGroups?.length ? 'my' : 'all';
 
   const coverImages = [
@@ -24,41 +19,30 @@
     'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80',
   ];
-  /**
-   * @type {any[]}
-   */
-  let groups = [];
-  async function loadAll() {
-    const all = await fetch('http://localhost:8080/api/groups', {
-      method: 'GET',
-      headers: {
-        'content-type': 'application/json',
-      },
-      credentials: 'include',
-    });
-    // there is an possible case where the all.json is empty because the user is not logged in, so we need to handle that case
-    if (!all.ok) {
-      groupsData = { allGroups: [], myGroups: [] };
-      return;
-    }
 
-    groupsData = await all.json();
-    console.log('groupsData:', groupsData);
-    groups = activeTab === 'all' ? (groupsData.allGroups ?? []) : (groupsData.myGroups ?? []);
-    filteredGroups = groups.filter((group) => {
-      const query = search.trim().toLowerCase();
-      if (!query) return true;
-      return group.name.toLowerCase().includes(query) || (group.description || '').toLowerCase().includes(query);
-    });
-  }
-  loadAll();
+  $: groups = activeTab === 'all' ? (groupsData.allGroups ?? []) : (groupsData.myGroups ?? []);
+  $: filteredGroups = groups.filter((group) => {
+    const query = search.trim().toLowerCase();
+    if (!query) return true;
+    return group.name.toLowerCase().includes(query) || (group.description || '').toLowerCase().includes(query);
+  });
 
-  /**
-   * @param {any} group
-   * @param {number} index
-   */
   function getCover(group, index) {
     return coverImages[index % coverImages.length];
+  }
+
+  async function reloadGroups() {
+    const res = await fetch('http://localhost:8080/api/groups', {
+      credentials: 'include',
+    });
+    if (!res.ok) {
+      throw new Error('Failed to reload groups');
+    }
+
+    groupsData = await res.json();
+    if (activeTab === 'my' && !(groupsData.myGroups ?? []).length) {
+      activeTab = 'all';
+    }
   }
 
   async function fetchCreate() {
@@ -76,6 +60,7 @@
           description: desc.trim(),
           type: 'public',
         }),
+
         credentials: 'include',
       });
 
@@ -84,11 +69,11 @@
         throw new Error(message || 'Failed to create group');
       }
 
+      await reloadGroups();
       showCreate = false;
       title = '';
       desc = '';
       activeTab = 'my';
-      loadAll();
     } catch (error) {
       console.error(error);
       alert('Could not create the group.');
@@ -100,6 +85,7 @@
 
 <div class="page">
   <Header />
+
   <section class="groups-shell">
     <div class="header">
       <div class="heading-copy">
@@ -169,7 +155,7 @@
       <button type="button" role="tab" class:active={activeTab === 'all'} aria-selected={activeTab === 'all'} onclick={() => (activeTab = 'all')}> Discover </button>
     </div>
 
-    {#if filteredGroups?.length}
+    {#if filteredGroups.length}
       <div class="grid">
         {#each filteredGroups as group, index}
           <a href={`/group/${group.id}`} class="group-link">

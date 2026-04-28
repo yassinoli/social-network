@@ -40,6 +40,7 @@
 		try {
 			const res = await fetch(`http://localhost:8080/api/event/${eventId}`, {
 				headers: withUserHeader()
+				,credentials: 'include'
 			});
 			if (!res.ok) {
 				throw new Error(await res.text());
@@ -60,6 +61,7 @@
 			const res = await fetch(`http://localhost:8080/api/event/${eventId}/going`, {
 				method: 'POST',
 				headers: { ...withUserHeader(), 'Content-Type': 'application/json' }
+				,credentials: 'include'
 			});
 
 			if (!res.ok) {
@@ -78,6 +80,7 @@
 			const res = await fetch(`http://localhost:8080/api/event/${eventId}/not-going`, {
 				method: 'POST',
 				headers: { ...withUserHeader(), 'Content-Type': 'application/json' }
+				,credentials: 'include'
 			});
 
 			if (!res.ok) {

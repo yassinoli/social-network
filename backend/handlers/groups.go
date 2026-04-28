@@ -152,7 +152,7 @@ func (app *App) getUserReaction(table string, targetColumn string, targetID stri
 
 func (app *App) getCommentsByPostID(postID string, userID string) ([]GroupCommentResponse, error) {
 	rows, err := app.DB.Query(`
-		SELECT c.id, c.post_id, c.group_id, c.user_id, u.nickname, c.content, c.created_at
+		SELECT c.id, c.post_id, c.group_id, c.user_id, u.first_name, c.content, c.created_at
 		FROM group_post_comments c
 		JOIN users u ON c.user_id = u.id
 		WHERE c.post_id = ?
@@ -200,7 +200,7 @@ func (app *App) getCommentsByPostID(postID string, userID string) ([]GroupCommen
 func (app *App) getGroupPostWithMetaByID(postID string, userID string) (GroupPostResponseWithMeta, error) {
 	var post GroupPostResponseWithMeta
 	err := app.DB.QueryRow(`
-		SELECT pg.id, pg.group_id, pg.user_id, u.nickname, pg.title, pg.content, COALESCE(pg.image, ''), pg.created_at
+		SELECT pg.id, pg.group_id, pg.user_id,  COALESCE(u.first_name, ''), pg.title, pg.content, COALESCE(pg.image, ''), pg.created_at
 		FROM post_group pg
 		JOIN users u ON pg.user_id = u.id
 		WHERE pg.id = ?
@@ -390,7 +390,7 @@ func (app *App) AddGroupPostCommentHandler(w http.ResponseWriter, r *http.Reques
 
 	var comment GroupCommentResponse
 	err = app.DB.QueryRow(`
-		SELECT c.id, c.post_id, c.group_id, c.user_id, u.nickname, c.content, c.created_at
+		SELECT c.id, c.post_id, c.group_id, c.user_id, u.first_name, c.content, c.created_at
 		FROM group_post_comments c
 		JOIN users u ON c.user_id = u.id
 		WHERE c.id = ?
@@ -535,15 +535,15 @@ type GroupPostResponse struct {
 
 type GroupJoinRequestItem struct {
 	UserID      string `json:"userId"`
-	Nickname    string `json:"nickname"`
+	FirstName   string `json:"first_name"`
 	Avatar      string `json:"avatar"`
 	RequestedAt string `json:"requestedAt"`
 }
 
 type GroupInviteCandidate struct {
-	UserID   string `json:"userId"`
-	Nickname string `json:"nickname"`
-	Avatar   string `json:"avatar"`
+	UserID    string `json:"userId"`
+	FirstName string `json:"first_name"`
+	Avatar    string `json:"avatar"`
 }
 
 func normalizeGroupType(value string) string {
@@ -551,7 +551,6 @@ func normalizeGroupType(value string) string {
 }
 
 func (app *App) GroupsHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("im her dddddddddddddd")
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
@@ -576,8 +575,6 @@ func (app *App) GroupsHandler(w http.ResponseWriter, r *http.Request) {
 		fmt.Println("Failed to fetch groups", http.StatusInternalServerError)
 		return
 	}
-	fmt.Println("myGroups:", myGroups)
-	fmt.Println("allGroups:", allGroups)
 	_ = json.NewEncoder(w).Encode(map[string][]Group{
 		"myGroups":  myGroups,
 		"allGroups": allGroups,
@@ -820,7 +817,6 @@ func (app *App) GroupHandler(w http.ResponseWriter, r *http.Request) {
 		fmt.Println("Failed to fetch group", http.StatusInternalServerError, err)
 		return
 	}
-	fmt.Println("final")
 	err = json.NewEncoder(w).Encode(group)
 	if err != nil {
 		fmt.Println("err")
@@ -1033,7 +1029,7 @@ func (app *App) GetGroupJoinRequestsHandler(w http.ResponseWriter, r *http.Reque
 	}
 
 	rows, err := app.DB.Query(`
-		SELECT gr.user_id, COALESCE(u.nickname, ''), COALESCE(u.avatar_path, ''), gr.created_at
+		SELECT gr.user_id, COALESCE(u.first_name, ''), COALESCE(u.avatar_path, ''), gr.created_at
 		FROM group_requests gr
 		JOIN users u ON u.id = gr.user_id
 		LEFT JOIN group_members gm ON gm.group_id = gr.group_id AND gm.user_id = gr.user_id
@@ -1050,7 +1046,7 @@ func (app *App) GetGroupJoinRequestsHandler(w http.ResponseWriter, r *http.Reque
 	items := []GroupJoinRequestItem{}
 	for rows.Next() {
 		var req GroupJoinRequestItem
-		if err := rows.Scan(&req.UserID, &req.Nickname, &req.Avatar, &req.RequestedAt); err != nil {
+		if err := rows.Scan(&req.UserID, &req.FirstName, &req.Avatar, &req.RequestedAt); err != nil {
 			fmt.Println("Failed to load join requests", http.StatusInternalServerError)
 			return
 		}
@@ -1093,9 +1089,9 @@ func (app *App) GroupInviteCandidatesHandler(w http.ResponseWriter, r *http.Requ
 
 	needle := "%" + strings.ToLower(query) + "%"
 	rows, err := app.DB.Query(`
-		SELECT u.id, COALESCE(u.nickname, ''), COALESCE(u.avatar_path, '')
+		SELECT u.id, COALESCE(u.first_name, ''), COALESCE(u.avatar_path, '')
 		FROM users u
-		WHERE LOWER(COALESCE(u.nickname, '')) LIKE ?
+		WHERE LOWER(COALESCE(u.first_name, '')) LIKE ?
 			AND u.id NOT IN (
 				SELECT gm.user_id
 				FROM group_members gm
@@ -1106,7 +1102,7 @@ func (app *App) GroupInviteCandidatesHandler(w http.ResponseWriter, r *http.Requ
 				FROM group_invitations gi
 				WHERE gi.group_id = ? AND gi.status = 'pending'
 			)
-		ORDER BY u.nickname ASC
+		ORDER BY u.first_name ASC
 		LIMIT 12
 	`, needle, groupID, groupID)
 	if err != nil {
@@ -1118,7 +1114,7 @@ func (app *App) GroupInviteCandidatesHandler(w http.ResponseWriter, r *http.Requ
 	candidates := []GroupInviteCandidate{}
 	for rows.Next() {
 		var item GroupInviteCandidate
-		if err := rows.Scan(&item.UserID, &item.Nickname, &item.Avatar); err != nil {
+		if err := rows.Scan(&item.UserID, &item.FirstName, &item.Avatar); err != nil {
 			fmt.Println("Failed to search users", http.StatusInternalServerError)
 			return
 		}
@@ -1318,7 +1314,7 @@ func (app *App) CreatePostInGroupHandler(w http.ResponseWriter, r *http.Request)
 
 	post, err := app.getGroupPostWithMetaByID(postID, userID)
 	if err != nil {
-		fmt.Println("Failed to fetch created post", http.StatusInternalServerError)
+		fmt.Println("Failed to fetch created post", err, http.StatusInternalServerError)
 		return
 	}
 
@@ -1424,7 +1420,6 @@ func (app *App) GetPostsGroupHandler(w http.ResponseWriter, r *http.Request) {
 		fmt.Println("error in scanning posts")
 		return
 	}
-
 	_ = json.NewEncoder(w).Encode(posts)
 }
 
@@ -1455,11 +1450,11 @@ func (app *App) GetUsersGroup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := app.DB.Query(`
-		SELECT u.id, u.nickname, COALESCE(u.avatar_path, ''), gm.type
+		SELECT u.id, COALESCE(u.first_name, ''), COALESCE(u.avatar_path, ''), gm.type
 		FROM group_members gm
 		JOIN users u ON gm.user_id = u.id
 		WHERE gm.group_id = ?
-		ORDER BY CASE gm.type WHEN 'Admin' THEN 0 ELSE 1 END, u.nickname
+		ORDER BY CASE gm.type WHEN 'Admin' THEN 0 ELSE 1 END, u.first_name
 	`, groupID)
 	if err != nil {
 		fmt.Println("Internal server error", http.StatusInternalServerError)
@@ -1468,16 +1463,16 @@ func (app *App) GetUsersGroup(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 
 	type user struct {
-		ID       string `json:"id"`
-		Nickname string `json:"nickname"`
-		Type     string `json:"type"`
-		Avatar   string `json:"avatar"`
+		ID        string `json:"id"`
+		FirstName string `json:"first_name"`
+		Type      string `json:"type"`
+		Avatar    string `json:"avatar"`
 	}
 
 	users := []user{}
 	for rows.Next() {
 		var member user
-		if err := rows.Scan(&member.ID, &member.Nickname, &member.Avatar, &member.Type); err != nil {
+		if err := rows.Scan(&member.ID, &member.FirstName, &member.Avatar, &member.Type); err != nil {
 			fmt.Println("Internal server error", http.StatusInternalServerError)
 			return
 		}

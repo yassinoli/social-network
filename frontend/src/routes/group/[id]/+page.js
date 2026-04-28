@@ -1,7 +1,9 @@
 import { error } from '@sveltejs/kit';
 export async function load({ fetch, params }) {
     try {
-        const res = await fetch(`http://localhost:8080/api/group/${params.id}`);
+        const res = await fetch(`http://localhost:8080/api/group/${params.id}`, {
+            credentials: 'include'
+        });
         
         if (!res.ok) {
             // Instead of crashing, return an empty object or a clear error
