@@ -177,3 +177,29 @@ type Posts struct {
 	Category   string
 	Created_at time.Time
 }
+
+type Post_group struct {
+	Id            string
+	GroupId       string
+	UserId        string
+	Username      string
+	Title         string
+	Content       string
+	Image         string
+	Likes         int
+	CommentsCount int
+	IsLiked       int
+	Comment       []Comment_User_group
+	Timed         string
+}
+
+type Comment_User_group struct {
+	CommentID int
+	Username  string
+	UserID    int
+	Content   string
+	Likes     int
+	Dislikes  int
+	Timed     string
+	UserLiked int
+}

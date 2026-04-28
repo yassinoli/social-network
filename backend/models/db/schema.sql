@@ -81,38 +81,38 @@ CREATE TABLE post_reactions (
 );
 -- Groups table
 CREATE TABLE groups (
-    id TEXT PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
     description TEXT,
     creator_id TEXT NOT NULL,
+    type TEXT NOT NULL DEFAULT 'public',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    type TEXT NOT NULL,
     FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE CASCADE
 );
 -- Group membership requests
-CREATE TABLE group_requests (
-    id TEXT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS group_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     group_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
-    status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'rejected')),
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(group_id, user_id)
 );
 -- Group memberships
-CREATE TABLE group_members (
-    id TEXT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS group_members (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     group_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
+    type TEXT NOT NULL DEFAULT 'Member',
     joined_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(group_id, user_id)
 );
 -- Group invitations
-CREATE TABLE group_invitations (
-    id TEXT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS group_invitations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     group_id TEXT NOT NULL,
     inviter_id TEXT NOT NULL,
     invitee_id TEXT NOT NULL,
@@ -124,8 +124,8 @@ CREATE TABLE group_invitations (
     UNIQUE(group_id, invitee_id)
 );
 -- Events table (group events)
-CREATE TABLE events (
-    id TEXT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS events (
+    id TEXT PRIMARY KEY NOT NULL,
     group_id TEXT NOT NULL,
     title TEXT NOT NULL,
     description TEXT,
@@ -136,7 +136,7 @@ CREATE TABLE events (
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
 );
 -- Event responses
-CREATE TABLE event_responses (
+CREATE TABLE IF NOT EXISTS event_responses (
     id TEXT PRIMARY KEY,
     event_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
@@ -166,4 +166,47 @@ CREATE TABLE notifications (
     is_read BOOLEAN DEFAULT FALSE,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE
+);
+-- Post groups (for group-specific posts)
+CREATE TABLE IF NOT EXISTS post_group (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    content TEXT,
+    title TEXT,
+    image TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS group_post_reactions (
+    id TEXT PRIMARY KEY,
+    post_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    reaction_type TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (post_id) REFERENCES post_group(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE(post_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS group_post_comments (
+    id TEXT PRIMARY KEY,
+    post_id TEXT NOT NULL,
+    group_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (post_id) REFERENCES post_group(id) ON DELETE CASCADE,
+    FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS group_comment_reactions (
+    id TEXT PRIMARY KEY,
+    comment_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    reaction_type TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (comment_id) REFERENCES group_post_comments(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE(comment_id, user_id)
 );
