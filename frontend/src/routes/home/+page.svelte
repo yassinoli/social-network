@@ -280,6 +280,9 @@
     <div class="state-container">
       <div class="suggested-people-container">
         <p class="suggested-people-title">People that you may know</p>
+        {#if users?.length == 0}
+          <p class="no-users-yet">No users in platform yet</p>
+        {/if}
         {#each users as user}
           <a href={`/profile/${user.id}`} class="suggested-persone-container">
             <div class="suggested-persone-picture">
@@ -576,6 +579,12 @@
     font-weight: 600;
     color: #181c1d;
     padding-top: 20px;
+  }
+  .no-users-yet {
+    margin-top: 20px;
+    margin-left: 5%;
+    color: #4a4a4a;
+    margin-bottom: 20px;
   }
   .suggested-persone-container {
     width: 90%;

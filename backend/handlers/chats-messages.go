@@ -187,6 +187,7 @@ func (app *App) MessagesHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if err == sql.ErrNoRows {
 			SendResponceStatus(w, http.StatusNotFound, "not found")
+			return
 		}
 		SendResponceStatus(w, http.StatusInternalServerError, "server")
 		return
@@ -234,7 +235,9 @@ func (app *App) GroupChatHandler(w http.ResponseWriter, r *http.Request) {
 	member, err := HeIsMeember(idGroup, userID, app)
 	if err != nil {
 		if err == sql.ErrNoRows {
+			fmt.Println("nooot ")
 			SendResponceStatus(w, http.StatusNotFound, "not found")
+			return
 		}
 		SendResponceStatus(w, http.StatusInternalServerError, "server")
 

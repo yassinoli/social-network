@@ -1,7 +1,8 @@
+<!-- ChatPage.svelte — reusable for both /messages/[id] and /group/[id] -->
 <script>
   // @ts-nocheck
   import { tick, onMount } from 'svelte';
-  import { contacts } from '$lib/js/messages-function.js';
+  import { contacts } from '$lib/js/Messagesfunction.js';
   import Messages from './Messages.svelte';
   import { userState } from './state.svelte';
 
@@ -17,6 +18,8 @@
   let chatRef;
   let MyId;
   let stopLoading = false;
+  let failMessageState = false;
+  let failMessage = '';
 
   onMount(() => {
     userState.set({ ...$userState, lastMessage: null });
@@ -81,21 +84,24 @@
         credentials: 'include',
       });
       const data1 = await res.json();
+      console.log('res.ok):', data1);
+
       if (!res.ok) {
-        //Notification for error
-        //data.error is the error message sent by the backend
+        console.error('Failed to load messages:', data1.error || res.statusText);
+
         switch (data1.error) {
           case 'not found':
-            //show notification "Chat not found" in case of private chat or "Group not found" in case of group chat
-            //navigate back to contacts page or home page
-
+            failMessage = `${type === 'group' ? 'Group' : 'Chat'} not found`;
+            failMessageState = true;
             break;
+            u;
           case 'notFollowing':
-            //show notification "You are not following this user" in case of private chat or "You are not a member of this group" in case of group chat
-            //navigate back to contacts page or home page
+            failMessage = `You are not following this ${type === 'group' ? 'Group' : 'Chat'}`;
+            failMessageState = true;
             break;
           default:
-            //server error or unknown error
+            failMessage = 'Failed to send message, please try again later';
+            failMessageState = true;
             break;
         }
         throw new Error(data1.error || 'Failed to fetch messages');
@@ -160,19 +166,22 @@
 
         switch (data1.error) {
           case 'not found':
-            //show notification "Chat not found" in case of private chat or "Group not found" in case of group chat
-            //navigate back to contacts page or home page
+            failMessage = `${type === 'group' ? 'Group' : 'Chat'} not found`;
+            failMessageState = true;
 
             break;
+            u;
           case 'notFollowing':
-            //show notification "You are not following this user" in case of private chat or "You are not a member of this group" in case of group chat
-            //navigate back to contacts page or home page
+            failMessage = `You are not following this ${type === 'group' ? 'Group' : 'Chat'}`;
+            failMessageState = true;
             break;
           case 'messagelength':
-            //show notification "Message is too long or empty" and do nothing else
+            failMessage = 'Message is too long or empty';
+            failMessageState = true;
             break;
           default:
-            //server error or unknown error
+            failMessage = 'Failed to send message, please try again later';
+            failMessageState = true;
             break;
         }
         return;
@@ -189,8 +198,19 @@
   function toggleEmoji() {
     showEmoji = !showEmoji;
   }
+  function closeFailMessage() {
+    failMessageState = false;
+  }
 </script>
 
+{#if failMessageState}
+  <div class="fail-message">
+    <p>{failMessage}</p>
+    <button on:click={closeFailMessage} class="close-fail-message">
+      <p>Close</p>
+    </button>
+  </div>
+{/if}
 <Messages bind:this={chatRef} {messages} {MyId} onScroll={handleScroll} />
 
 <form class="inputbar" on:submit={handleSubmit}>
@@ -275,5 +295,38 @@
   }
   .emojiPopup span:hover {
     transform: scale(1.2);
+  }
+  .fail-message {
+    width: 300px;
+    height: 50px;
+    background-color: #effff3;
+    color: #155724;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    border-radius: 15px;
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+    border: 3px solid #d3ffdd;
+  }
+
+  .fail-message {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 3px solid #ff6363;
+  }
+
+  .fail-message > p {
+    margin: 0;
+  }
+  .close-fail-message {
+    border: none;
+    background-color: transparent;
+    cursor: pointer;
+    /* font-weight: 600; */
+    font-size: 16px;
   }
 </style>

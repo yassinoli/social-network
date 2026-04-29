@@ -4,9 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	
-    "social-network/models/structs"
 
+	"social-network/models/structs"
 )
 
 func (app *App) MessagesHandlerMidelware(next http.Handler) http.Handler {

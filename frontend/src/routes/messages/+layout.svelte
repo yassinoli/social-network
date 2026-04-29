@@ -2,8 +2,8 @@
   // @ts-nocheck
   import { page } from '$app/stores';
   import { onMount, onDestroy } from 'svelte';
-  import { contacts } from '$lib/js/messages-function.js';
-  import { formatTime } from '$lib/js/messages-function.js';
+  import { contacts } from '$lib/js/Messagesfunction.js';
+  import { formatTime } from '$lib/js/Messagesfunction.js';
   import ownerPicture from '$lib/assets/images.jpeg';
   import commentsIcon from '$lib/assets/comments.svg';
   import likes from '$lib/assets/likes.svg';
@@ -11,10 +11,12 @@
   import randomImage from '$lib/assets/random-image.jpeg';
   import messages from '$lib/assets/messages.svg';
   import notifications from '$lib/assets/notifications.svg';
+  import { writable } from 'svelte/store';
   import Header from '$lib/components/header.svelte';
   // import comments from '$lib/assets/comments.svg';  // ligne import
   let now = Date.now();
   let interval;
+  let search = writable('');
 
   onMount(async () => {
     try {
@@ -39,32 +41,39 @@
   onDestroy(() => {
     clearInterval(interval);
   });
+  function InputDeviceInfo(e) {
+    search.set(e.target.value);
+    console.log($search);
+  }
 </script>
 
 <main>
+  <Header />
   <div class="container">
-    <Header />
     <div class="left">
       <div>
         <div class="search">
           <div class="titleMessage">Conversations</div>
-          <input class="searchinput pl-10 border p-2" placeholder="Search conversations..." />
+          <input class="searchinput pl-10 border p-2" placeholder="Search conversations..." on:input={(e) => InputDeviceInfo(e)} />
         </div>
 
         <div class="mesageContainer">
           {#each $contacts as user (user.id)}
-            <a href={`/messages/${user.id}`}>
-              <div class="user" class:active={$page.params.id === String(user.id)}>
-                <div class="imag" class:active={user.loggedin}>
-                  <img src={user.avatar.Valid ? user.avatar.String : ownerPicture} alt="avatar" width="40" height="40" />
+            {#if search == '' || `${user.fn} + ' ' + ${user.ln}`.toLowerCase().includes($search.toLowerCase())}
+              {console.log('===========', search)}
+              <a href={`/messages/${user.id}`}>
+                <div class="user" class:active={$page.params.id === String(user.id)}>
+                  <div class="imag" class:active={user.loggedin}>
+                    <img src={user.avatar.Valid ? user.avatar.String : ownerPicture} alt="avatar" width="40" height="40" />
+                  </div>
+                  <div class="nameMessage">
+                    <div class="name">{user.fn + ' ' + user.ln}</div>
+                    <div class="onlineOrnot">{user.loggedin ? 'online' : 'offline'}</div>
+                  </div>
+                  <div class="time">{formatTime(user.time, now)}</div>
                 </div>
-                <div class="nameMessage">
-                  <div class="name">{user.fn + ' ' + user.ln}</div>
-                  <div class="onlineOrnot">{user.loggedin ? 'online' : 'offline'}</div>
-                </div>
-                <div class="time">{formatTime(user.time, now)}</div>
-              </div>
-            </a>
+              </a>
+            {/if}
           {/each}
         </div>
       </div>
@@ -89,80 +98,7 @@
     background: #f8f9fa;
     height: auto;
   }
-  nav {
-    width: 100%;
-    height: 70px;
-    background-color: #fafafa;
-    border-bottom: 2px solid #f1f2f3;
-    display: flex;
-    align-items: center;
-  }
-  .website-name {
-    font-size: 24px;
-    font-weight: 600;
-    margin-left: 40px;
-    color: #181c1d;
-  }
-  .group-links {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    font-size: 18px;
-    font-weight: 600;
-    color: #434748;
-    padding: 10px;
-    margin-left: 40px;
-    text-decoration: none;
-  }
-  .group-links > a {
-    font-size: 18px;
-    font-weight: 600;
-    color: #434748;
-    text-decoration: none;
-    transition: 0.3s;
-  }
-  .group-links > a:hover {
-    color: #181c1d;
-    transform: scale(1.09);
-  }
-  .current-link {
-    color: #181c1d !important;
-  }
-  .user-profile-messages-notifications {
-    width: auto;
-    height: 60px;
-    position: absolute;
-    right: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    transition: 0.3s;
-  }
-  .user-profile-messages-notifications > div:hover {
-    transform: scale(1.05);
-    cursor: pointer;
-  }
-  .header-current-user-picture {
-    width: 50px;
-    height: 50px;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    overflow: hidden;
-    border: 2px solid #ebebeb;
-    border-radius: 50%;
-  }
-  .header-current-user-picture > img {
-    width: 50px;
-    height: auto;
-  }
-  .body-container {
-    width: 100%;
-    height: auto;
-    display: flex;
-  }
+
   :root {
     --enligne: #0dd471;
     --clik: #bedae4;
