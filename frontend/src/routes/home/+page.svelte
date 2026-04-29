@@ -15,8 +15,12 @@
   /**
    * @type {string | Blob}
    */
+  // Ajoute ceci dans ton bloc <script>
+  let selectedFollowers = [];
+  let followers = [];
   let privacy;
   let content = '';
+
   /**
    * @type {string | Blob | null | undefined}
    */
@@ -60,6 +64,7 @@
       posts = homeData.posts;
       comments = homeData.comments || {};
       likecount = homeData.reactionStats || {};
+      followers = homeData.followers || [];
       console.log(comments);
     } catch (error) {
       console.error('error:', error);
@@ -295,6 +300,40 @@
           <option value="followers" class="dropdown-item">Followers</option>
           <option value="private" class="dropdown-item">Private</option>
         </select>
+
+        {#if privacy === 'private'}
+          <div class="private-overlay">
+            <div class="private-content-container">
+              <div class="private-header">
+                <h3>Partager avec...</h3>
+                <button class="close-private" on:click={() => (privacy = 'public')}>Valider</button>
+              </div>
+
+              <div class="followers-list-section">
+                {#if followers.length === 0}
+                  <p class="no-followers">Vous n'avez pas encore de followers.</p>
+                {:else}
+                  {#each followers as follower}
+                    <label class="follower-item-selection">
+                      <div class="follower-info">
+                        <img class="avatar" src={follower.image_path ? 'http://localhost:8080/' + follower.image_path : defaultAvatar} alt={follower.author_name} />
+                        <span class="username">{follower.author_name}</span>
+                      </div>
+
+                      <input type="checkbox" value={follower.id} bind:group={selectedFollowers} class="follower-checkbox" />
+                    </label>
+                  {/each}
+                {/if}
+              </div>
+
+              <div class="private-footer">
+                <p>{selectedFollowers.length} sélectionné(s)</p>
+                <button class="confirm-button" on:click={() => (privacy = 'private')}>Confirmer</button>
+              </div>
+            </div>
+          </div>
+        {/if}
+
         <!-- <p>{privacy}</p> -->
         <textarea name="post-content" id="post-content" class="post-content-textarea" maxlength="1000" bind:value={content} required></textarea>
         <div class="attache-file-publish-button-container">
@@ -449,6 +488,55 @@
     border: 3px solid #ff6363;
   }
 
+  .follower-item-selection {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 5%;
+    border-bottom: 1px solid #f1f2f3;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .follower-item-selection:hover {
+    background-color: #f8f9fa;
+  }
+
+  .follower-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .follower-checkbox {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: #181c1d; /* Couleur de la coche */
+  }
+
+  .no-followers {
+    text-align: center;
+    margin-top: 30px;
+    color: #888;
+  }
+
+  .private-footer {
+    padding: 15px;
+    border-top: 2px solid #f1f2f3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .confirm-button {
+    background-color: #181c1d;
+    color: white;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
   .success-message > p,
   .fail-message > p {
     margin: 0;
@@ -968,6 +1056,70 @@
     margin-top: 10px;
     position: absolute;
     right: 5%;
+  }
+  .private-overlay {
+    width: 100%;
+    height: 100vh;
+    background-color: rgba(0, 0, 0, 0.4); /* Dark dim background */
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 150; /* Higher than header and other content */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .private-content-container {
+    width: 40%; /* Adjust width for followers list */
+    height: 60%;
+    background-color: #ffffff;
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.2);
+  }
+
+  .private-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #f1f2f3;
+    padding-bottom: 15px;
+    margin-bottom: 15px;
+  }
+
+  .private-header h3 {
+    font-size: 20px;
+    color: #181c1d;
+  }
+
+  .close-private {
+    padding: 8px 16px;
+    border-radius: 8px;
+    background-color: #f1f2f3;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.2s;
+  }
+
+  .close-private:hover {
+    background-color: #e2e3e4;
+  }
+
+  .followers-list-section {
+    flex: 1;
+    overflow-y: auto; /* Scroll if list is long */
+  }
+
+  /* Responsive adjustment for mobile */
+  @media (max-width: 700px) {
+    .private-content-container {
+      width: 90%;
+      height: 70%;
+    }
   }
 
   /* ===== Responsive (your original breakpoints) ===== */

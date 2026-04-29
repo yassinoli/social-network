@@ -32,9 +32,12 @@ type PostLikes struct {
 }
 
 type Homepage struct {
-	Posts   []Post                 `json:"posts"`
-	Likes   map[string][]PostLikes `json:"reactionStats"`
-	Comment map[string][]Comment   `json:"comments"`
+	Posts      []Post                 `json:"posts"`
+	Likes      map[string][]PostLikes `json:"reactionStats"`
+	Comment    map[string][]Comment   `json:"comments"`
+
+	Followers  []User                 `json:"followers"`
+	Following  []User                 `json:"following"`
 }
 
 type Post struct {

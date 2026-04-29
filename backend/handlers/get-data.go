@@ -158,3 +158,54 @@ func (app *App) SelectAllLikes(query string) (map[string][]structs.PostLikes, er
 	}
 	return likes, nil
 }
+
+func (app *App) GetFollowers(userID string) ([]structs.User, error) {
+	query := `
+        SELECT u.id, u.nickname, u.first_name, u.last_name, u.avatar_path
+        FROM followers f
+        JOIN users u ON u.id = f.follower_id
+        WHERE f.following_id = ?
+    `
+	return app.SelectAllFollowers(query, userID)
+}
+
+func (app *App) GetFollowing(userID string) ([]structs.User, error) {
+	query := `
+        SELECT u.id, u.nickname, u.first_name, u.last_name, u.avatar_path
+        FROM followers f
+        JOIN users u ON u.id = f.following_id
+        WHERE f.follower_id = ?
+    `
+	return app.SelectAllFollowers(query, userID)
+}
+
+func (app *App) SelectAllFollowers(query string, userID string) ([]structs.User, error) {
+	rows, err := app.DB.Query(query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var followers []structs.User
+
+	for rows.Next() {
+		var f structs.User
+		err := rows.Scan(
+			&f.Id,
+			&f.Username,
+			&f.Firstname,
+			&f.Lastname,
+			&f.Avatar,
+		)
+		if err != nil {
+			return nil, err
+		}
+		followers = append(followers, f)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return followers, nil
+}
