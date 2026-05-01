@@ -3,7 +3,19 @@ package helpers
 import (
 	"net/http"
 	"os"
+	"path/filepath"
+	"strings"
 )
+
+func IsAllowedImageExtension(fileName string) bool {
+	ext := strings.ToLower(filepath.Ext(fileName))
+	switch ext {
+	case ".jpg", ".jpeg", ".png", ".gif", ".webp":
+		return true
+	default:
+		return false
+	}
+}
 
 // check the file header to ensure it's a valid image, not just based on extension
 func IsRealImage(filePath string) bool {

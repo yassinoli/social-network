@@ -9,9 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
+
 	"social-network/helpers"
 	"social-network/models/structs"
-	"github.com/google/uuid"
 )
 
 func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +77,7 @@ func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	userID := r.Context().Value(idG)
+	userID := r.Context().Value(idG).(string)
 
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
@@ -88,7 +90,6 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	println("------------------------------")
 	errParse := r.ParseMultipartForm(10 << 20)
 	if errParse != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -118,14 +119,20 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	privacy := r.FormValue("privacy")
-
 	if privacy == "" {
 		privacy = "public"
 	}
-
 	if privacy != "public" && privacy != "followers" && privacy != "private" {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Invalid privacy value"})
+		return
+	}
+
+	// Validate: private post must have at least one recipient
+	selectedFollowers := r.Form["selectedFollowers"]
+	if privacy == "private" && len(selectedFollowers) == 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Please select at least one follower for a private post"})
 		return
 	}
 
@@ -147,10 +154,17 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	} else {
 		defer imageFile.Close()
 
-		if !helpers.IsRealImage(fileHeader.Filename) {
+		if !helpers.IsAllowedImageExtension(fileHeader.Filename) {
 			fmt.Println("INVALID IMAGE EXTENSION:", fileHeader.Filename)
 			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]string{"error": "Invalid image extension. Only jpg, jpeg, png, gif allowed"})
+			json.NewEncoder(w).Encode(map[string]string{"error": "Invalid image extension. Only jpg, jpeg, png, gif, webp allowed"})
+			return
+		}
+
+		if !helpers.IsRealImage(fileHeader.Filename) {
+			fmt.Println("INVALID IMAGE CONTENT TYPE:", fileHeader.Filename)
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]string{"error": "Invalid file content. Only image files are allowed"})
 			return
 		}
 
@@ -163,7 +177,6 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		imgName := uuid.New().String() + strings.ToLower(filepath.Ext(fileHeader.Filename))
-
 		file, errCreate := os.Create("./static/upload/" + imgName)
 		if errCreate != nil {
 			fmt.Println("CREATE ERROR:", errCreate)
@@ -182,6 +195,7 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		imagePath = "/static/upload/" + imgName
 	}
 
+	// Insert the post
 	postID := uuid.New().String()
 	timeNow := time.Now().Format("2006-01-02 15:04:05")
 
@@ -193,6 +207,32 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Failed to create post"})
 		return
+	}
+
+	// Insert recipients for private posts
+	if privacy == "private" {
+		for _, followerID := range selectedFollowers {
+			followerID = strings.TrimSpace(followerID)
+			if followerID == "" {
+				continue
+			}
+			if !app.IsFollower(followerID, userID) {
+				w.WriteHeader(http.StatusBadRequest)
+				json.NewEncoder(w).Encode(map[string]string{"error": "Selected users must be followers"})
+				return
+			}
+			recipientID := uuid.New().String()
+			_, err = app.DB.Exec(
+				`INSERT INTO post_recipients (id, post_id, user_id) VALUES (?, ?, ?)`,
+				recipientID, postID, followerID,
+			)
+			if err != nil {
+				fmt.Println("INSERT RECIPIENT ERROR:", err)
+				w.WriteHeader(http.StatusInternalServerError)
+				json.NewEncoder(w).Encode(map[string]string{"error": "Failed to save post recipients"})
+				return
+			}
+		}
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{

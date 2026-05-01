@@ -43,7 +43,8 @@ type Homepage struct {
 type Post struct {
 	Id        string    `json:"id"`
 	UserID    string    `json:"user_id"`
-	Username  string    `json:"username"`
+	Firstname string    `json:"firstname"`
+	Lastname  string    `json:"lastname"`
 	Content   string    `json:"content"`
 	ImagePath string    `json:"image_path"`
 	Privacy   string    `json:"privacy"`

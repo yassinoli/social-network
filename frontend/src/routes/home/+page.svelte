@@ -4,10 +4,6 @@
   import commentsIcon from '$lib/assets/comments.svg';
   import likes from '$lib/assets/likes.svg';
   import redLikes from '$lib/assets/red-likes.svg';
-  import randomImage from '$lib/assets/random-image.jpeg';
-  import messages from '$lib/assets/messages.svg';
-  import notifications from '$lib/assets/notifications.svg';
-  import logoutIcon from '$lib/assets/logout.svg';
   import defaultAvatar from '$lib/assets/default.jpeg';
   import { browser } from '$app/environment';
   // import comments from '$lib/assets/comments.svg';  // ligne import
@@ -31,9 +27,11 @@
   let posts = [];
   let showCommentsState = false;
   let comment = '';
+  let commentImageFile;
   /**
    * @type {string}
    */
+  let followersSection = false;
   let postId;
   let comments = {};
   /**
@@ -44,7 +42,9 @@
   params.append('description', content);
   // @ts-ignore
   params.append('image', imageFile);
-
+  $: if (privacy === 'private') {
+    showFollowersSection();
+  }
   fetchapi();
 
   async function fetchapi() {
@@ -62,17 +62,16 @@
       }
       const homeData = await res.json();
       posts = homeData.posts;
+      console.log('posts:', posts);
       comments = homeData.comments || {};
       likecount = homeData.reactionStats || {};
       followers = homeData.followers || [];
-      console.log(followers);
     } catch (error) {
       console.error('error:', error);
     }
   }
 
   async function handlePublish() {
-    //   alert(privacy);
     try {
       const formData = new FormData();
       formData.append('privacy', privacy);
@@ -80,6 +79,10 @@
       if (imageFile) {
         formData.append('choose-file', imageFile);
       }
+      if (privacy === 'private') {
+        selectedFollowers.forEach((id) => formData.append('selectedFollowers', id));
+      }
+
       const res = await fetch('http://localhost:8080/api/create-post', {
         method: 'POST',
         body: formData,
@@ -88,11 +91,9 @@
       if (!res.ok) {
         const data = await res.json();
         showFailMessage(data.error);
-        console.log('error:', data.error);
         return;
       }
       const data = await res.json();
-      console.log(data, 'here');
       fetchapi();
       showSuccessMessage('Post published successfully');
     } catch (error) {
@@ -112,15 +113,16 @@
     showCommentsState = false;
   }
   async function handelComment() {
-    const params = new URLSearchParams();
-    params.append('comment', comment);
+    const formData = new FormData();
+    formData.append('comment', comment);
     // @ts-ignore
-    params.append('postId', postId);
+    formData.append('postId', postId);
+    if (commentImageFile) {
+      formData.append('choose-file', commentImageFile);
+    }
     const res = await fetch('http://localhost:8080/api/add-comment', {
       method: 'POST',
-      // credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: params.toString(),
+      body: formData,
       credentials: 'include',
     });
 
@@ -131,6 +133,8 @@
       return;
     }
     fetchapi();
+    comment = '';
+    commentImageFile = null;
     let data = await res.json();
     console.log(data);
     showSuccessMessage('Comment added successfully');
@@ -253,6 +257,26 @@
       console.error('error:', error);
     }
   }
+  function showFollowersSection() {
+    followersSection = true;
+  }
+
+  function hideFollowerSection() {
+    followersSection = false;
+  }
+
+  function handelPrivacy() {
+    if (privacy !== 'private') {
+      followersSection = false;
+      return;
+    }
+    if (selectedFollowers.length === 0) {
+      showFailMessage('Please select at least one follower for a private post');
+      return;
+    }
+    followersSection = false;
+  }
+
   fetchUsers();
 </script>
 
@@ -304,12 +328,12 @@
           <option value="private" class="dropdown-item">Private</option>
         </select>
 
-        {#if privacy === 'private'}
+        {#if followersSection}
           <div class="private-overlay">
             <div class="private-content-container">
               <div class="private-header">
                 <h3>Partager avec...</h3>
-                <button class="close-private" on:click={() => (privacy = 'public')}>Valider</button>
+                <button class="close-private" on:click={hideFollowerSection}>Close</button>
               </div>
 
               <div class="followers-list-section">
@@ -319,7 +343,7 @@
                   {#each followers as follower}
                     <label class="follower-item-selection">
                       <div class="follower-info">
-                        <img class="avatar" src={follower.image_path ? 'http://localhost:8080/' + follower.image_path : defaultAvatar} alt={follower.fn + ' ' + follower.ln} />
+                        <img class="avatar" src={follower.avatar?.String ? 'http://localhost:8080/' + follower.avatar.String : defaultAvatar} alt={follower.fn + ' ' + follower.ln} />
                         <span class="username">{follower.fn + ' ' + follower.ln}</span>
                       </div>
 
@@ -331,7 +355,7 @@
 
               <div class="private-footer">
                 <p>{selectedFollowers.length} sélectionné(s)</p>
-                <button class="confirm-button" on:click={() => (privacy = 'private')}>Confirmer</button>
+                <button class="confirm-button" on:click={handelPrivacy}>Confirmer</button>
               </div>
             </div>
           </div>
@@ -356,7 +380,7 @@
               <img src={ownerPicture} alt="post-owner-pic" />
             </div>
             <div class="owner-name-post-date">
-              <p class="owner-name">{post.user_id}</p>
+              <p class="owner-name">{post.firstname + ' ' + post.lastname}</p>
               <p class="post-date">{formatDate(post.created_at, 'post')}</p>
             </div>
           </div>

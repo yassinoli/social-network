@@ -12,7 +12,19 @@ import (
 func (app *App) GetAllPosts(r *http.Request) ([]structs.Post, error) {
 	ctx := r.Context()
 
-	query := `SELECT id, author_id, content, image_path, privacy, created_at FROM posts`
+	query := `SELECT 
+  posts.id,
+  posts.author_id,
+  u.first_name,
+  u.last_name,
+  posts.content,
+  posts.image_path,
+  posts.privacy,
+  posts.created_at
+FROM posts
+JOIN users u ON posts.author_id = u.id;
+
+`
 	posts, err := app.SelectAllPosts(query)
 	if err != nil {
 		fmt.Println("GET ALL POSTS ERROR:", err)
@@ -29,22 +41,33 @@ func (app *App) GetAllPosts(r *http.Request) ([]structs.Post, error) {
 }
 
 func (app *App) CanSeePost(ctx context.Context, post structs.Post) bool {
-	var userID string = ctx.Value(idG).(string)
+	userID := ctx.Value(idG).(string)
+
+	// Author always sees their own posts
 	if post.UserID == userID {
 		return true
 	}
-	if post.Privacy == "private" && post.UserID != userID {
-		return false
-	}
-	if post.Privacy == "private" && post.UserID == userID {
-		return true
-	}
+
 	if post.Privacy == "public" {
 		return true
 	}
-	if post.Privacy == "followers" && app.IsFollower(userID, post.UserID) {
-		return true
+
+	if post.Privacy == "followers" {
+		return app.IsFollower(userID, post.UserID)
 	}
+
+	if post.Privacy == "private" {
+		var exists bool
+		err := app.DB.QueryRow(
+			`SELECT EXISTS(SELECT 1 FROM post_recipients WHERE post_id = ? AND user_id = ?)`,
+			post.Id, userID,
+		).Scan(&exists)
+		if err != nil {
+			return false
+		}
+		return exists
+	}
+
 	return false
 }
 
@@ -78,6 +101,8 @@ func (app *App) SelectAllPosts(query string) ([]structs.Post, error) {
 		err := rows.Scan(
 			&p.Id,
 			&p.UserID,
+			&p.Firstname,
+			&p.Lastname,
 			&p.Content,
 			&p.ImagePath,
 			&p.Privacy,
