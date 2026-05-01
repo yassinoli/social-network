@@ -18,24 +18,19 @@ type responseMessage struct {
 
 func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
-	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	user, ok := r.Context().Value("user").(structs.User)
+	userID, ok := r.Context().Value(idG).(string)
 	if !ok {
 		fmt.Println("User not found in context")
 		// handle error
 		return
 	}
 
-	userID := user.Id
-
 	var dataSent structs.Message
-	dataSent.Sender = user
-
+	
 	err := json.NewDecoder(r.Body).Decode(&dataSent)
 
 	defer r.Body.Close()
@@ -105,7 +100,7 @@ func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	createdAt := time.Now().UTC().Format(time.RFC3339Nano)
 
-	err = addMessage(dataSent, createdAt, app)
+	err = addMessage(dataSent,userID, createdAt, app)
 	if err != nil {
 		SendResponceStatus(w, http.StatusInternalServerError, "server")
 		return
@@ -131,16 +126,12 @@ func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) FollowersList(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-	user, ok := r.Context().Value("user").(structs.User)
+	userID, ok := r.Context().Value(idG).(string)
 	if !ok {
 		fmt.Println("User not found in context")
-		// handle error
 		return
 	}
 	fmt.Println("entred")
-	userID := user.Id
 	res, err := ExtractUserFolowingAndFollowers(app, userID)
 	if err != nil {
 		SendResponceStatus(w, http.StatusInternalServerError, "server")
@@ -158,23 +149,20 @@ func (app *App) FollowersList(w http.ResponseWriter, r *http.Request) {
 
 		return
 	}
-
+	fmt.Println(rs)
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(rs)
 }
 
 func (app *App) MessagesHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
-	user, ok := r.Context().Value("user").(structs.User)
+	userID, ok := r.Context().Value(idG).(string)
 	if !ok {
 		fmt.Println("User not found in context")
 		// handle error
 		return
 	}
 
-	userID := user.Id
 	limit := 15
 
 	followerID := r.URL.Query().Get("friend")
@@ -206,7 +194,6 @@ func (app *App) MessagesHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(responseMessage{
 		Messages: res,
-		User:     user,
 	})
 }
 

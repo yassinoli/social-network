@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"sort"
@@ -248,14 +249,15 @@ func HeIsMeember(idGroup string, userId any, app *App) (bool, error) {
 	return exists, nil
 }
 
-func addMessage(Message structs.Message, createdAt string, app *App) error {
+func addMessage(Message structs.Message, senderID string, createdAt string, app *App) error {
 	id := GenerateHashedID()
+	fmt.Println("Adding message with ID:", senderID)
 	// When inserting a message
 	_, err := app.DB.Exec(
 		"INSERT INTO messages (id, reciever_id, sender_id, type, content,created_at) VALUES (?, ?, ?, ?, ?, ?)",
 		id,
 		Message.Reciver.Id,
-		Message.Sender.Id,
+		senderID,
 		Message.Type,
 		Message.Content,
 		createdAt,
@@ -324,7 +326,7 @@ FROM (
         m.content, 
         m.sender_id, 
         m.created_at, 
-        COALESCE(u.avatar_path, ''),
+        u.avatar_path,
 		u.first_name,
 		u.last_name
     FROM messages m
@@ -341,7 +343,7 @@ FROM (
 ORDER BY created_at ASC
     `, before, userID, followerID, followerID, userID, limit)
 	if err != nil {
-		log.Println("DB error hhhhhhhhh:", err)
+		log.Println("DB error in fetch messages:", err)
 		return nil, err
 	}
 	defer rows.Close()
@@ -368,7 +370,7 @@ FROM (
         m.content, 
         m.sender_id, 
         m.created_at, 
-        COALESCE(u.avatar_path, ''),
+        u.avatar_path,
 		u.first_name,
 		u.last_name
     FROM messages m

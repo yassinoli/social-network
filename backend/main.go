@@ -129,8 +129,9 @@ func main() {
 
 	// CHATS & MESSAGES
 	mux.HandleFunc("/api/send-message", app.SendMessageHandler)
-	mux.HandleFunc("/api/messages/{user_id}", app.MessagesHandler)
-	mux.HandleFunc("/api/group/{id}/chat", app.GroupChatHandler)
+	mux.HandleFunc("/api/messages", app.FollowersList)
+	mux.HandleFunc("/api/messages/chat", app.MessagesHandler)
+	mux.HandleFunc("/api/group/chat", app.GroupChatHandler)
 
 	// NOTIFICATIONS
 	mux.HandleFunc("/api/notifications", app.NotificationsHandler)

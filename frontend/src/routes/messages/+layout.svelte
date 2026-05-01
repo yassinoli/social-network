@@ -13,6 +13,7 @@
   import notifications from '$lib/assets/notifications.svg';
   import { writable } from 'svelte/store';
   import Header from '$lib/components/header.svelte';
+  import defaultPicture from '$lib/assets/default.jpeg';
   // import comments from '$lib/assets/comments.svg';  // ligne import
   let now = Date.now();
   let interval;
@@ -32,6 +33,7 @@
         throw new Error(data.error || 'Failed to fetch contacts');
       }
       contacts.set(data);
+      console.log('contacts', data);
       interval = setInterval(() => {
         now = Date.now(); // 🔥 triggers update for ALL users
       }, 60000);
@@ -64,7 +66,7 @@
               <a href={`/messages/${user.id}`}>
                 <div class="user" class:active={$page.params.id === String(user.id)}>
                   <div class="imag" class:active={user.loggedin}>
-                    <img src={user.avatar.Valid ? user.avatar.String : ownerPicture} alt="avatar" width="40" height="40" />
+                    <img src={user.avatar.String!="" ? "http://localhost:8080/"+user.avatar.String : defaultPicture} alt="avatar" width="40" height="40" />
                   </div>
                   <div class="nameMessage">
                     <div class="name">{user.fn + ' ' + user.ln}</div>

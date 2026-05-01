@@ -3,7 +3,6 @@
   // @ts-nocheck
   import { formatTime } from '$lib/js/Messagesfunction';
   import ownerPicture from '$lib/assets/images.jpeg';
-  import background from '$lib/assets/massages-background.jpeg';
   export let messages = [];
   export let MyId;
   export let onScroll = () => {};
