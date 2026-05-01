@@ -30,7 +30,7 @@ func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var dataSent structs.Message
-	
+
 	err := json.NewDecoder(r.Body).Decode(&dataSent)
 
 	defer r.Body.Close()
@@ -100,7 +100,7 @@ func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	createdAt := time.Now().UTC().Format(time.RFC3339Nano)
 
-	err = addMessage(dataSent,userID, createdAt, app)
+	err = addMessage(dataSent, userID, createdAt, app)
 	if err != nil {
 		SendResponceStatus(w, http.StatusInternalServerError, "server")
 		return
@@ -190,10 +190,15 @@ func (app *App) MessagesHandler(w http.ResponseWriter, r *http.Request) {
 		SendResponceStatus(w, http.StatusInternalServerError, "server")
 		return
 	}
-
+	tmpUser := structs.User{
+		Id:        userID,
+		Firstname: r.Context().Value(firstNameG).(string),
+		Lastname:  r.Context().Value(lastNameG).(string),
+	}
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(responseMessage{
 		Messages: res,
+		User:     tmpUser,
 	})
 }
 

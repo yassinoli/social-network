@@ -151,14 +151,15 @@ func (c *Client) WriteToSocketConnection() {
 }
 
 func (app *App) ServeWsHandler(w http.ResponseWriter, r *http.Request) {
+	fmt.Println("WebSocket endpoint hit")
 	Upgrader := websocket.Upgrader{}
 
 	Upgrader.CheckOrigin = func(r *http.Request) bool {
 		return true
 	}
 	w.Header().Set("Content-Type", "application/json")
-	/* user := r.Context().Value("userID") */
-	user, ok := r.Context().Value("user").(structs.User)
+
+	userID, ok := r.Context().Value(idG).(string)
 	if !ok {
 		fmt.Println("User not found in context")
 		// handle error
@@ -167,7 +168,7 @@ func (app *App) ServeWsHandler(w http.ResponseWriter, r *http.Request) {
 
 	// check if the user is logged in
 	// user.UserID, user.Username, user.LoggedIn = SessionChecker(app, sessionID)
-	if user.Id == " " {
+	if userID == "" {
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(models.ApiError{Error: "unauthorized"})
 		return
@@ -180,13 +181,13 @@ func (app *App) ServeWsHandler(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(models.ApiError{Error: "Upgrade failed"})
 		return
 	}
-	friends, err := ExtractUserFolowingAndFollowers(app, user.Id)
+	friends, err := ExtractUserFolowingAndFollowers(app, userID)
 	if err != nil {
 		SendResponceStatus(w, http.StatusInternalServerError, "server")
 		return
 	}
 	client := &Client{
-		ID:      user.Id,
+		ID:      userID,
 		Hub:     app.Hub,
 		Conn:    conn,
 		Send:    make(chan []byte, 256),
