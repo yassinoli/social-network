@@ -33,7 +33,6 @@
         throw new Error(data.error || 'Failed to fetch contacts');
       }
       contacts.set(data);
-      console.log('contacts', data);
       interval = setInterval(() => {
         now = Date.now(); // 🔥 triggers update for ALL users
       }, 60000);
@@ -62,11 +61,10 @@
         <div class="mesageContainer">
           {#each $contacts as user (user.id)}
             {#if search == '' || `${user.fn} + ' ' + ${user.ln}`.toLowerCase().includes($search.toLowerCase())}
-              {console.log('===========', search)}
               <a href={`/messages/${user.id}`}>
                 <div class="user" class:active={$page.params.id === String(user.id)}>
                   <div class="imag" class:active={user.loggedin}>
-                    <img src={user.avatar.String!="" ? "http://localhost:8080/"+user.avatar.String : defaultPicture} alt="avatar" width="40" height="40" />
+                    <img src={user.avatar.String != '' ? 'http://localhost:8080/' + user.avatar.String : defaultPicture} alt="avatar" width="40" height="40" />
                   </div>
                   <div class="nameMessage">
                     <div class="name">{user.fn + ' ' + user.ln}</div>

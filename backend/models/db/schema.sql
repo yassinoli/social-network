@@ -1,6 +1,6 @@
 PRAGMA foreign_keys = ON;
 -- Users table - core user information
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     email TEXT UNIQUE NOT NULL CHECK (email LIKE '%@%.%'),
     password_hash TEXT NOT NULL,
@@ -17,7 +17,7 @@ CREATE TABLE users (
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 -- Follow requests - pending follow requests
-CREATE TABLE follow_requests (
+CREATE TABLE IF NOT EXISTS  follow_requests (
     id TEXT PRIMARY KEY,
     follower_id TEXT NOT NULL,
     following_id TEXT NOT NULL,
@@ -28,7 +28,7 @@ CREATE TABLE follow_requests (
     UNIQUE(follower_id, following_id)
 );
 -- Followers - established follow relationships
-CREATE TABLE followers (
+CREATE TABLE IF NOT EXISTS  followers (
     id TEXT PRIMARY KEY,
     follower_id TEXT NOT NULL,
     following_id TEXT NOT NULL,
@@ -38,7 +38,7 @@ CREATE TABLE followers (
     UNIQUE(follower_id, following_id)
 );
 -- Posts table
-CREATE TABLE posts (
+CREATE TABLE IF NOT EXISTS  posts (
     id TEXT PRIMARY KEY,
     author_id TEXT NOT NULL,
     content TEXT,
@@ -52,7 +52,7 @@ CREATE TABLE posts (
     SET NULL
 );
 -- Post privacy recipients (for private posts)
-CREATE TABLE post_recipients (
+CREATE TABLE IF NOT EXISTS  post_recipients (
     id TEXT PRIMARY KEY,
     post_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
@@ -61,7 +61,7 @@ CREATE TABLE post_recipients (
     UNIQUE(post_id, user_id)
 );
 -- Comments table
-CREATE TABLE comments (
+CREATE TABLE IF NOT EXISTS  comments (
     id TEXT PRIMARY KEY,
     post_id TEXT NOT NULL,
     author_id TEXT NOT NULL,
@@ -72,7 +72,7 @@ CREATE TABLE comments (
     FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
     FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
 );
-CREATE TABLE post_reactions (
+CREATE TABLE IF NOT EXISTS  post_reactions (
     userId TEXT NOT NULL,
     postId TEXT NOT NULL,
     PRIMARY KEY(userId, postId),
@@ -80,7 +80,7 @@ CREATE TABLE post_reactions (
     FOREIGN KEY(postId) REFERENCES posts(id) ON DELETE CASCADE
 );
 -- Groups table
-CREATE TABLE groups (
+CREATE TABLE IF NOT EXISTS  groups (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
     description TEXT,
@@ -157,7 +157,7 @@ CREATE TABLE IF NOT EXISTS messages (
     FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
 );
 -- Notifications table
-CREATE TABLE notifications (
+CREATE TABLE IF NOT EXISTS  notifications (
     id TEXT PRIMARY KEY,
     recipient_id TEXT NOT NULL,
     type TEXT NOT NULL,

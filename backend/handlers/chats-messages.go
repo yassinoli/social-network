@@ -159,7 +159,6 @@ func (app *App) MessagesHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(idG).(string)
 	if !ok {
 		fmt.Println("User not found in context")
-		// handle error
 		return
 	}
 
@@ -190,10 +189,15 @@ func (app *App) MessagesHandler(w http.ResponseWriter, r *http.Request) {
 		SendResponceStatus(w, http.StatusInternalServerError, "server")
 		return
 	}
+	tmpAvatar := sql.NullString{String: "", Valid: false}
+	if r.Context().Value(avatarpathG).(string) != "" {
+		tmpAvatar = sql.NullString{String: r.Context().Value(avatarpathG).(string), Valid: true}
+	}
 	tmpUser := structs.User{
 		Id:        userID,
 		Firstname: r.Context().Value(firstNameG).(string),
 		Lastname:  r.Context().Value(lastNameG).(string),
+		Avatar:    tmpAvatar,
 	}
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(responseMessage{

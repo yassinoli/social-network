@@ -426,14 +426,14 @@ func (app *App) AuthMiddleware(next http.Handler) http.Handler {
 			firstName         string
 			lastName          string
 			dateOfBirth       time.Time
-			avatarpath        *string
-			nickname          *string
-			aboutMe           *string
+			avatarpath        string
+			nickname          string
+			aboutMe           string
 			isPrivate         bool
 			sessionExpiration time.Time
 		}
 		var tmp userData
-		err = app.DB.QueryRow("SELECT id,email,first_name,last_name,date_of_birth,avatar_path , nickname,about_me,is_private, session_expiration FROM users WHERE session_token = ?", sessionToken).Scan(&tmp.id, &tmp.email, &tmp.firstName, &tmp.lastName, &tmp.dateOfBirth, &tmp.avatarpath, &tmp.nickname, &tmp.aboutMe, &tmp.isPrivate, &tmp.sessionExpiration)
+		err = app.DB.QueryRow("SELECT id,email,first_name,last_name,date_of_birth,COALESCE(avatar_path, '') as avatar_path, COALESCE(nickname, '') as nickname, COALESCE(about_me, '') as about_me, is_private, session_expiration FROM users WHERE session_token = ?", sessionToken).Scan(&tmp.id, &tmp.email, &tmp.firstName, &tmp.lastName, &tmp.dateOfBirth, &tmp.avatarpath, &tmp.nickname, &tmp.aboutMe, &tmp.isPrivate, &tmp.sessionExpiration)
 		if err != nil {
 			if err == sql.ErrNoRows {
 				fmt.Println("Invalid session token:", sessionToken)

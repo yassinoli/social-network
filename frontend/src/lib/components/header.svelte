@@ -3,8 +3,10 @@
   import notifications from '$lib/assets/notifications.svg';
   import logoutIcon from '$lib/assets/logout.svg';
   import defaultAvatar from '$lib/assets/default.jpeg';
-  import { onMount } from 'svelte';
-
+  import { onMount, tick } from 'svelte';
+  import { userState } from '$lib/components/state.svelte';
+  import { contacts } from '$lib/js/Messagesfunction';
+  import { wsStore } from '$lib/components/store';
   let showNotificationsState = false;
   function showNotifications() {
     if (!showNotificationsState) {
@@ -85,7 +87,6 @@
       credentials: 'include',
     });
     if (response.ok) {
-      console.log('Logout successful, clearing local storage and redirecting to login page');
       console.log('Logged out successfully');
     } else {
       console.error('Logout failed');
@@ -93,6 +94,53 @@
     localStorage.clear();
     window.location.href = '/';
   }
+
+  // websocket connection
+  let ws;
+  onMount(async () => {
+    try {
+      await tick();
+
+      ws = new WebSocket(`ws://localhost:8080/api/ws`);
+      wsStore.set(ws); //
+      ws.onopen = () => {
+        console.log('open ws');
+      };
+      ws.onclose = () => {
+        console.log('close ws');
+      };
+      ws.onmessage = (event) => {
+        console.log('ws message:', event.data);
+        const msg = JSON.parse(event.data);
+        switch (msg.type) {
+          case 'private':
+            userState.update((s) => ({ ...s, lastMessage: msg }));
+            break;
+          case 'group':
+            userState.update((s) => ({ ...s, lastMessage: msg }));
+            break;
+          case 'log':
+            contacts.update((list) => {
+              let contact = [];
+              for (let user of list) {
+                if (String(user.id) === String(msg.id)) {
+                  user.online = msg.updateUi;
+                  user.loggedin = msg.updateUi;
+                  contact.push(user);
+                } else {
+                  contact.push(user);
+                }
+              }
+              return [...contact];
+            });
+
+            break;
+        }
+      };
+    } catch (e) {
+      console.error(e);
+    }
+  });
 </script>
 
 <nav>
@@ -238,7 +286,7 @@
   .header-current-user-picture > img {
     width: auto !important;
     height: 50px !important;
-    background-color: none  !important;
+    background-color: none !important;
   }
   .logout-button {
     width: 30px !important;

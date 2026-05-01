@@ -5,9 +5,19 @@
   import { contacts } from '$lib/js/Messagesfunction.js';
   import Messages from './Messages.svelte';
   import { userState } from './state.svelte';
-
   export let friendId;
   export let type = 'private'; // 'private' | 'group'
+  import { wsStore } from '$lib/components/store';
+  //
+
+  let ws;
+
+  const unsubscribe = wsStore.subscribe((value) => {
+    ws = value;
+  });
+  ws.onmessage = (event) => {
+    console.log('ws message:dddddddddddddddddddd', event.data);
+  };
 
   let message = '';
   let showEmoji = false;
@@ -69,7 +79,6 @@
     if (loading || !forId || stopLoading) return;
     loading = true;
     let lastMessagetime = messages[0] ? messages[0].created_at : '';
-    console.log(message + ' ' + lastMessagetime);
 
     await tick();
     const prevHeight = chatRef?.getScrollHeight();
@@ -84,7 +93,6 @@
         credentials: 'include',
       });
       const data1 = await res.json();
-      console.log('res.ok):', data1);
 
       if (!res.ok) {
         console.error('Failed to load messages:', data1.error || res.statusText);
@@ -108,6 +116,7 @@
       }
 
       let data = data1.messages;
+      console.log('Loaded messages:', data);
       if (data.length === 0) {
         stopLoading = true;
         offset++;

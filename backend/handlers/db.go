@@ -47,12 +47,7 @@ func InitDB() *sql.DB {
 
 	_, err = DB.Exec(string(schema))
 	if err != nil {
-		if err.Error() == "table users already exists" {
-			fmt.Printf("Database initialized and schema executed successfully.\n")
-			return DB
-		} else {
-			log.Fatalf("Failed to execute schema: %v\n", err)
-		}
+		log.Fatalf("Failed to execute schema: %v\n", err)
 	}
 
 	fmt.Printf("Database initialized and schema executed successfully.\n")

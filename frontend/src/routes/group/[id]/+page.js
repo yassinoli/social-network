@@ -6,8 +6,6 @@ export async function load({ fetch, params }) {
         });
         
         if (!res.ok) {
-            // Instead of crashing, return an empty object or a clear error
-            console.log(res.status); 
             error(res.status, {message : "Failed to fetch group data"});
            //throw new Error("Failed to fetch group data", { cause: res.status });
         }

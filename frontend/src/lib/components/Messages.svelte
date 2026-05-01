@@ -2,7 +2,7 @@
 <script>
   // @ts-nocheck
   import { formatTime } from '$lib/js/Messagesfunction';
-  import ownerPicture from '$lib/assets/images.jpeg';
+  import defaultPic from '$lib/assets/default.jpeg';
   export let messages = [];
   export let MyId;
   export let onScroll = () => {};
@@ -29,7 +29,7 @@
 <div class="chatbar" bind:this={chatContainer} on:scroll={onScroll}>
   {#each messages as msg}
     {@const isMine = msg.sender.id == MyId}
-    {@const avatar = msg.sender.avatar?.String || ownerPicture}
+    {@const avatar = 'http://localhost:8080/' + msg.sender.avatar?.String || defaultPic}
     <div class="msg-row" class:mine={isMine} class:notMine={!isMine}>
       {#if !isMine}
         <div class="avatar">
@@ -38,7 +38,6 @@
       {/if}
       <div class="bubble" class:bubble-mine={isMine}>
         <div class="content" class:mine={isMine}>
-          <div class="name">{msg.sender.fn + ' ' + msg.sender.ln}</div>
           {msg.content}
         </div>
         <span class="time" class:time-mine={isMine}>{formatTime(msg.created_at)}</span>
