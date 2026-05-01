@@ -161,7 +161,7 @@ func (app *App) SelectAllLikes(query string) (map[string][]structs.PostLikes, er
 
 func (app *App) GetFollowers(userID string) ([]structs.User, error) {
 	query := `
-        SELECT u.id, u.nickname, u.first_name, u.last_name, u.avatar_path
+        SELECT u.id, COALESCE(u.nickname, ''), u.first_name, u.last_name,COALESCE(u.avatar_path, '')
         FROM followers f
         JOIN users u ON u.id = f.follower_id
         WHERE f.following_id = ?
@@ -171,7 +171,7 @@ func (app *App) GetFollowers(userID string) ([]structs.User, error) {
 
 func (app *App) GetFollowing(userID string) ([]structs.User, error) {
 	query := `
-        SELECT u.id, u.nickname, u.first_name, u.last_name, u.avatar_path
+        SELECT u.id, COALESCE(u.nickname, ''), u.first_name, u.last_name,COALESCE(u.avatar_path, '')
         FROM followers f
         JOIN users u ON u.id = f.following_id
         WHERE f.follower_id = ?

@@ -142,9 +142,15 @@
     } finally {
       isLoading = false;
     }
+    followButtonLabel();
   }
 
   async function loadPosts() {
+    if (!userInfo?.can_view_posts) {
+      posts = [];
+      postsMessage = 'You do not have permission to view these posts.';
+      return;
+    }
     try {
       posts = await fetchJson(withViewer(`/api/users/${userId}/posts`));
       postsMessage = posts.length ? '' : 'No posts yet.';
@@ -155,6 +161,11 @@
   }
 
   async function loadFollowers() {
+    if (!userInfo?.can_view_followers) {
+      followers = [];
+      followersMessage = 'You do not have permission to view the followers list.';
+      return;
+    }
     try {
       followers = await fetchJson(withViewer(`/api/users/${userId}/followers`));
       followersMessage = followers.length ? '' : 'No followers yet.';
@@ -165,6 +176,11 @@
   }
 
   async function loadFollowing() {
+    if (!userInfo?.can_view_following) {
+      following = [];
+      followingMessage = 'You do not have permission to view the following list.';
+      return;
+    }
     try {
       following = await fetchJson(withViewer(`/api/users/${userId}/following`));
       followingMessage = following.length ? '' : 'Not following anyone yet.';
@@ -238,6 +254,7 @@
     } finally {
       followActionLoading = false;
     }
+    followButtonLabel();
   }
 
   /**
@@ -246,12 +263,11 @@
   function avatarUrl(path) {
     return path ? `${API_BASE}${path}` : defaultprofile;
   }
-
+  let userFollowingState = '';
   function followButtonLabel() {
-    if (followActionLoading) return 'Updating...';
-    if (userInfo?.follow_request_pending) return 'Cancel Request';
-    if (userInfo?.is_following) return 'Unfollow';
-    return userInfo?.is_private ? 'Request Follow' : 'Follow';
+    if (userInfo?.follow_request_pending) return (userFollowingState = 'Cancel Request');
+    if (userInfo?.is_following) return (userFollowingState = 'Unfollow');
+    return userInfo?.is_private ? (userFollowingState = 'Request Follow') : (userFollowingState = 'Follow');
   }
 </script>
 
@@ -335,7 +351,7 @@
             </label>
           {:else}
             <button class="follow-btn" disabled={followActionLoading || !currentUserId} on:click={toggleFollow}>
-              {followButtonLabel()}
+              {userFollowingState}
             </button>
           {/if}
 

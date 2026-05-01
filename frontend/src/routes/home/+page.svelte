@@ -65,7 +65,7 @@
       comments = homeData.comments || {};
       likecount = homeData.reactionStats || {};
       followers = homeData.followers || [];
-      console.log(comments);
+      console.log(followers);
     } catch (error) {
       console.error('error:', error);
     }
@@ -319,8 +319,8 @@
                   {#each followers as follower}
                     <label class="follower-item-selection">
                       <div class="follower-info">
-                        <img class="avatar" src={follower.image_path ? 'http://localhost:8080/' + follower.image_path : defaultAvatar} alt={follower.author_name} />
-                        <span class="username">{follower.author_name}</span>
+                        <img class="avatar" src={follower.image_path ? 'http://localhost:8080/' + follower.image_path : defaultAvatar} alt={follower.fn + ' ' + follower.ln} />
+                        <span class="username">{follower.fn + ' ' + follower.ln}</span>
                       </div>
 
                       <input type="checkbox" value={follower.id} bind:group={selectedFollowers} class="follower-checkbox" />

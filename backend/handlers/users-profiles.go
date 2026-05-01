@@ -99,7 +99,7 @@ func (app *App) UsersHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) ProfileHandler(w http.ResponseWriter, r *http.Request) {
-	setProfileHeaders(w, "GET, OPTIONS")
+	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
@@ -178,7 +178,7 @@ func (app *App) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) ToggleProfilePublicHandler(w http.ResponseWriter, r *http.Request) {
-	setProfileHeaders(w, "PUT, OPTIONS")
+	w.Header().Set("Content-Type", "application/json")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -239,7 +239,7 @@ func (app *App) UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) GetPostsHandler(w http.ResponseWriter, r *http.Request) {
-	setProfileHeaders(w, "GET, OPTIONS")
+	w.Header().Set("Content-Type", "application/json")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -320,7 +320,7 @@ func (app *App) GetFollowingHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) getProfileConnections(w http.ResponseWriter, r *http.Request, mode string) {
-	setProfileHeaders(w, "GET, OPTIONS")
+	w.Header().Set("Content-Type", "application/json")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -394,10 +394,6 @@ func (app *App) getProfileConnections(w http.ResponseWriter, r *http.Request, mo
 	}
 
 	writeJSON(w, http.StatusOK, users)
-}
-
-func setProfileHeaders(w http.ResponseWriter, methods string) {
-	w.Header().Set("Content-Type", "application/json")
 }
 
 func profilePathUserID(r *http.Request) string {

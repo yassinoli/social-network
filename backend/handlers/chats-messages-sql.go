@@ -24,7 +24,7 @@ func ExtractUserFolowingAndFollowers(app *App, userId string) (map[string]*struc
 	users := make(map[string]*structs.User, 0)
 
 	followingRow, err := app.DB.Query(`
-    SELECT u.id, u.nickname, u.avatar_path, u.first_name,u.last_name
+    SELECT u.id, COALESCE(u.nickname, ''), COALESCE(u.avatar_path, ''), u.first_name, u.last_name
     FROM users u
     JOIN followers f 
       ON u.id = f.following_id
@@ -47,8 +47,8 @@ func ExtractUserFolowingAndFollowers(app *App, userId string) (map[string]*struc
 
 	followersgRow, err := app.DB.Query(`
        SELECT u.id,
-       u.nickname,
-       u.avatar_path,
+       COALESCE(u.nickname, ''),
+       COALESCE(u.avatar_path, ''),
 	    u.first_name,
 		u.last_name
        FROM users u
@@ -324,7 +324,7 @@ FROM (
         m.content, 
         m.sender_id, 
         m.created_at, 
-        u.avatar_path,
+        COALESCE(u.avatar_path, ''),
 		u.first_name,
 		u.last_name
     FROM messages m
@@ -368,7 +368,7 @@ FROM (
         m.content, 
         m.sender_id, 
         m.created_at, 
-        u.avatar_path,
+        COALESCE(u.avatar_path, ''),
 		u.first_name,
 		u.last_name
     FROM messages m
