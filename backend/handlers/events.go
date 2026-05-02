@@ -232,14 +232,6 @@ func (app *App) updateEventResponse(w http.ResponseWriter, r *http.Request, resp
 	_ = json.NewEncoder(w).Encode(event)
 }
 
-func (app *App) EventGoingHandler(w http.ResponseWriter, r *http.Request) {
-	app.updateEventResponse(w, r, "going")
-}
-
-func (app *App) EventNotGoingHandler(w http.ResponseWriter, r *http.Request) {
-	app.updateEventResponse(w, r, "not_going")
-}
-
 func (app *App) getEventByID(eventID string, userID string) (EventResponse, error) {
 	var event EventResponse
 	err := app.DB.QueryRow(`
@@ -312,8 +304,4 @@ func (app *App) DisplayEvent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_ = json.NewEncoder(w).Encode(event)
-}
-
-func (app *App) DisplayAllEvents(w http.ResponseWriter, r *http.Request) {
-	app.GetGroupEventsHandler(w, r)
 }

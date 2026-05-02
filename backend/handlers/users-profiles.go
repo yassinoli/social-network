@@ -234,10 +234,6 @@ func (app *App) ToggleProfilePublicHandler(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-func (app *App) UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-}
-
 func (app *App) GetPostsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method == http.MethodOptions {
@@ -309,14 +305,6 @@ func (app *App) GetPostsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, posts)
-}
-
-func (app *App) GetFollowersHandler(w http.ResponseWriter, r *http.Request) {
-	app.getProfileConnections(w, r, "followers")
-}
-
-func (app *App) GetFollowingHandler(w http.ResponseWriter, r *http.Request) {
-	app.getProfileConnections(w, r, "following")
 }
 
 func (app *App) getProfileConnections(w http.ResponseWriter, r *http.Request, mode string) {

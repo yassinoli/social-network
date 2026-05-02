@@ -115,10 +115,3 @@ func (app *App) NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 		Count:            len(followRequests) + len(groupInvitations),
 	})
 }
-
-func (app *App) MarkNotificationReadHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	writeJSON(w, http.StatusOK, map[string]any{
-		"ok": true,
-	})
-}

@@ -17,7 +17,6 @@ func corsMiddleware(next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
 
-		// ← Ajoute ça pour laisser passer /static/ sans bloquer
 		if strings.HasPrefix(r.URL.Path, "/static/") {
 			next.ServeHTTP(w, r)
 			return
@@ -76,13 +75,8 @@ func main() {
 	mux.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
 	mux.HandleFunc("/api/users", app.UsersHandler)
 	mux.HandleFunc("/api/users/{user_id}", app.ProfileHandler)
-	// mux.HandleFunc("/api/profile/{id}", app.ProfileHandler)
 	mux.HandleFunc("/api/users/{id}/privacy", app.ToggleProfilePublicHandler)
-	// mux.HandleFunc("/api/profile/{id}/public", app.ToggleProfilePublicHandler)
-	mux.HandleFunc("/api/profile/{id}/update", app.UpdateProfileHandler)
 	mux.HandleFunc("/api/users/{id}/posts", app.GetPostsHandler)
-	mux.HandleFunc("/api/users/{id}/followers", app.GetFollowersHandler)
-	mux.HandleFunc("/api/users/{id}/following", app.GetFollowingHandler)
 
 	// FOLLOWERS
 	mux.HandleFunc("/api/follow/{id}", app.FollowRequestHandler)
@@ -125,9 +119,6 @@ func main() {
 	// EVENTS (dans les groupes)
 	mux.HandleFunc("/api/group/{id}/create-event", app.CreateGroupEventHandler)
 	mux.HandleFunc("/api/event/{id}", app.DisplayEvent)
-	mux.HandleFunc("/api/event/{id}/going", app.EventGoingHandler)
-	mux.HandleFunc("/api/event/{id}/not-going", app.EventNotGoingHandler)
-	mux.HandleFunc("/api/group/{id}/events", app.DisplayAllEvents)
 
 	// CHATS & MESSAGES
 	mux.HandleFunc("/api/send-message", app.SendMessageHandler)
@@ -137,14 +128,9 @@ func main() {
 
 	// NOTIFICATIONS
 	mux.HandleFunc("/api/notifications", app.NotificationsHandler)
-	mux.HandleFunc("/api/notifications/{id}/read", app.MarkNotificationReadHandler)
 
 	// WEBSOCKET
 	mux.HandleFunc("/api/ws", app.ServeWsHandler) // Chats temps réel + notifications
-
-	// UPLOADS (images, avatars)
-	mux.HandleFunc("/api/upload-avatar", app.UploadAvatarHandler)
-	mux.HandleFunc("/api/upload-post-image", app.UploadPostImageHandler)
 
 	// middlewares — CORS first, then rate limiter
 	handler := corsMiddleware(app.RateLimitMiddleware(app.AuthMiddleware(mux)))

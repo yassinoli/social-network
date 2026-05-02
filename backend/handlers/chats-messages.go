@@ -208,9 +208,6 @@ func (app *App) MessagesHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) GroupChatHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
 
 	userID, ok := r.Context().Value(idG).(string)
 	if !ok || userID == "" {
