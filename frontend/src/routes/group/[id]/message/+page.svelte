@@ -4,7 +4,7 @@
 </script>
 
 <div class="groupchatContainer">
-  <Chatpage friendId={page.params.id} type="group" />
+  <Chatpage friendId={page.params.id ?? ''} type="group" />
 </div>
 
 <style>

@@ -8,6 +8,7 @@
   import { contacts } from '$lib/js/Messagesfunction';
   import { wsStore } from '$lib/components/store';
   let showNotificationsState = false;
+  
   function showNotifications() {
     if (!showNotificationsState) {
       showNotificationsState = true;
@@ -96,14 +97,19 @@
   }
 
   // websocket connection
+  /**
+   * @type {WebSocket | null}
+   */
   let ws;
   onMount(async () => {
     try {
       await tick();
 
       ws = new WebSocket(`ws://localhost:8080/api/ws`);
-      wsStore.set(ws); //
       ws.onopen = () => {
+        if (ws) {
+          wsStore.set(ws); //
+        }
         console.log('open ws');
       };
       ws.onclose = () => {
@@ -121,6 +127,7 @@
             break;
           case 'log':
             contacts.update((list) => {
+              /** @type {any[]} */
               let contact = [];
               for (let user of list) {
                 if (String(user.id) === String(msg.id)) {

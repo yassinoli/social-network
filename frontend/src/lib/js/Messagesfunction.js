@@ -1,8 +1,8 @@
 // @ts-nocheck
 import { writable } from 'svelte/store';
 
-export const contacts = writable([]);
-export const messagerealtime = writable({});
+export const contacts = writable(/** @type {any[]} */ ([]));
+export const messagerealtime = writable(/** @type {Record<string, any>} */ ({}));
 
 export function formatTime(timestamp, daterecent) {
   const date = new Date(timestamp);

@@ -1,31 +1,74 @@
 <!-- ChatPage.svelte — reusable for both /messages/[id] and /group/[id] -->
 <script>
-  // @ts-nocheck
-  import { tick, onMount } from 'svelte';
+  import { tick, onDestroy, onMount } from 'svelte';
   import { contacts } from '$lib/js/Messagesfunction.js';
   import Messages from './Messages.svelte';
   import { userState } from './state.svelte';
+  import { wsStore } from '$lib/components/store';
+  /**
+   * @type {string}
+   */
   export let friendId;
   export let type = 'private'; // 'private' | 'group'
-  import { wsStore } from '$lib/components/store';
-  //
 
-  let ws;
+  /** @type {WebSocket | null} */
+  let ws = null;
+  /** @type {((event: MessageEvent) => void) | null} */
+  let wsMessageHandler = null;
 
   const unsubscribe = wsStore.subscribe((value) => {
+    if (ws && wsMessageHandler) {
+      ws.removeEventListener('message', wsMessageHandler);
+    }
+
     ws = value;
+
+    if (ws) {
+      wsMessageHandler = async (event) => {
+        console.log('WebSocket message received:', event.data);
+
+        /** @type {any} */
+        const msg = JSON.parse(event.data);
+        const isMessage = msg.type === 'private' || msg.type === 'group';
+        if (!isMessage) {
+          return;
+        }
+
+        const isRelevant = type === 'group' ? String(msg.reciver.id) === String(friendId) : String(msg.sender.id) === String(friendId) || String(msg.reciver.id) === String(friendId);
+        if (!isRelevant) {
+          return;
+        }
+
+        messages = [];
+        stopLoading = false;
+        offset = 0;
+        await loadMessages(friendId, true);
+      };
+      ws.addEventListener('message', wsMessageHandler);
+    } else {
+      wsMessageHandler = null;
+    }
   });
-  ws.onmessage = (event) => {
-    console.log('ws message:dddddddddddddddddddd', event.data);
-  };
 
   let message = '';
   let showEmoji = false;
+  /**
+   * @type {any[]}
+   */
   let messages = [];
   let offset = 0;
   let loading = false;
+  /**
+   * @type {string | null}
+   */
   let currentId = null;
+  /**
+   * @type {import("svelte").SvelteComponent<{ MyId: any; scrollToBottom?: (() => void) | undefined; getScrollTop?: (() => any) | undefined; getScrollHeight?: (() => any) | undefined; messages?: any[] | undefined; setScrollTop?: ((value: any) => void) | undefined; onScroll?: (() => void) | undefined; }, { [evt: string]: CustomEvent<any>; }, {}> & { $$bindings?: string | undefined; } & { scrollToBottom: () => void; getScrollHeight: () => any; getScrollTop: () => any; setScrollTop: (value: any) => void; }}
+   */
   let chatRef;
+  /**
+   * @type {any}
+   */
   let MyId;
   let stopLoading = false;
   let failMessageState = false;
@@ -37,21 +80,25 @@
     loadMessages(friendId);
   });
 
+  onDestroy(() => {
+    if (ws && wsMessageHandler) {
+      ws.removeEventListener('message', wsMessageHandler);
+    }
+    unsubscribe();
+  });
+
   $: if ($userState.lastMessage && offset != 0) {
+    /** @type {any} */
     const msg = $userState.lastMessage;
 
     const isRelevant = type === 'group' ? String(msg.reciver.id) === String(friendId) : String(msg.sender.id) === String(friendId) || String(msg.reciver.id) === String(friendId);
 
-    if (isRelevant) {
-      offset++;
-      messages = [...messages, msg];
-      tick().then(() => chatRef.scrollToBottom());
-    }
-
-    if (type === 'private') {
+    if (isRelevant && type === 'private') {
       contacts.update((list) => {
+        /** @type {number} */
         const index = list.findIndex((u) => String(u.id) === String(msg.reciver.id) || String(u.id) === String(msg.sender.id));
         if (index === -1) return list;
+        /** @type {any[]} */
         const updated = [...list];
         const [contact] = updated.splice(index, 1);
         contact.time = new Date().toISOString();
@@ -75,7 +122,12 @@
     if (chatRef.getScrollTop() === 0) loadMessages(friendId);
   }
 
-  async function loadMessages(forId) {
+  /**
+   * @param {string | null} forId
+   * @param {boolean} [goToBottom]
+   */
+  async function loadMessages(forId, goToBottom = false) {
+    console.log('Loading messages for', forId);
     if (loading || !forId || stopLoading) return;
     loading = true;
     let lastMessagetime = messages[0] ? messages[0].created_at : '';
@@ -102,7 +154,6 @@
             failMessage = `${type === 'group' ? 'Group' : 'Chat'} not found`;
             failMessageState = true;
             break;
-            u;
           case 'notFollowing':
             failMessage = `You are not following this ${type === 'group' ? 'Group' : 'Chat'}`;
             failMessageState = true;
@@ -131,9 +182,10 @@
 
       await tick();
 
-      if (isFirstLoad) chatRef?.scrollToBottom();
+      if (isFirstLoad || goToBottom) chatRef?.scrollToBottom();
       else {
         chatRef.setScrollTop(chatRef.getScrollHeight() - prevHeight);
+        chatRef?.scrollToBottom();
       }
     } catch (err) {
       console.error(err);
@@ -142,6 +194,9 @@
     loading = false;
   }
 
+  /**
+   * @param {{ preventDefault: () => void; }} e
+   */
   async function handleSubmit(e) {
     e.preventDefault();
 
@@ -177,9 +232,7 @@
           case 'not found':
             failMessage = `${type === 'group' ? 'Group' : 'Chat'} not found`;
             failMessageState = true;
-
             break;
-            u;
           case 'notFollowing':
             failMessage = `You are not following this ${type === 'group' ? 'Group' : 'Chat'}`;
             failMessageState = true;
@@ -201,6 +254,9 @@
     return;
   }
 
+  /**
+   * @param {string} emoji
+   */
   function addEmoji(emoji) {
     message += emoji;
   }

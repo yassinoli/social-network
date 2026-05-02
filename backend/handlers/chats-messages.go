@@ -212,13 +212,23 @@ func (app *App) GroupChatHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
 	w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
 
-	user, ok := r.Context().Value("user").(structs.User)
-	if !ok {
+	userID, ok := r.Context().Value(idG).(string)
+	if !ok || userID == "" {
 		fmt.Println("User not found in context")
-		// handle error
+		SendResponceStatus(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	userID := user.Id
+
+	tmpAvatar := sql.NullString{String: "", Valid: false}
+	if r.Context().Value(avatarpathG).(string) != "" {
+		tmpAvatar = sql.NullString{String: r.Context().Value(avatarpathG).(string), Valid: true}
+	}
+	user := structs.User{
+		Id:        userID,
+		Firstname: r.Context().Value(firstNameG).(string),
+		Lastname:  r.Context().Value(lastNameG).(string),
+		Avatar:    tmpAvatar,
+	}
 
 	limit := 15
 	idGroup := r.URL.Query().Get("id")

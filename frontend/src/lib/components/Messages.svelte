@@ -1,12 +1,17 @@
 <!-- Messages.svelte -->
 <script>
-  // @ts-nocheck
   import { formatTime } from '$lib/js/Messagesfunction';
   import defaultPic from '$lib/assets/default.jpeg';
+  /**
+   * @type {any[]}
+   */
   export let messages = [];
   export let MyId;
   export let onScroll = () => {};
 
+  /**
+   * @type {HTMLDivElement}
+   */
   let chatContainer;
 
   export function scrollToBottom() {
@@ -21,6 +26,9 @@
     return chatContainer?.scrollTop || 0;
   }
 
+  /**
+   * @param {number} value
+   */
   export function setScrollTop(value) {
     if (chatContainer) chatContainer.scrollTop = value;
   }
@@ -29,7 +37,7 @@
 <div class="chatbar" bind:this={chatContainer} on:scroll={onScroll}>
   {#each messages as msg}
     {@const isMine = msg.sender.id == MyId}
-    {@const avatar = 'http://localhost:8080/' + msg.sender.avatar?.String || defaultPic}
+    {@const avatar = msg.sender.avatar?.String ? 'http://localhost:8080/' + msg.sender.avatar.String : defaultPic}
     <div class="msg-row" class:mine={isMine} class:notMine={!isMine}>
       {#if !isMine}
         <div class="avatar">

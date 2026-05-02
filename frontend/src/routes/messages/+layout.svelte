@@ -1,21 +1,16 @@
 <script>
-  // @ts-nocheck
   import { page } from '$app/stores';
   import { onMount, onDestroy } from 'svelte';
   import { contacts } from '$lib/js/Messagesfunction.js';
   import { formatTime } from '$lib/js/Messagesfunction.js';
-  import ownerPicture from '$lib/assets/images.jpeg';
-  import commentsIcon from '$lib/assets/comments.svg';
-  import likes from '$lib/assets/likes.svg';
-  import redLikes from '$lib/assets/red-likes.svg';
-  import randomImage from '$lib/assets/random-image.jpeg';
-  import messages from '$lib/assets/messages.svg';
-  import notifications from '$lib/assets/notifications.svg';
   import { writable } from 'svelte/store';
   import Header from '$lib/components/header.svelte';
   import defaultPicture from '$lib/assets/default.jpeg';
   // import comments from '$lib/assets/comments.svg';  // ligne import
   let now = Date.now();
+  /**
+   * @type {number | undefined}
+   */
   let interval;
   let search = writable('');
 
@@ -42,8 +37,11 @@
   onDestroy(() => {
     clearInterval(interval);
   });
+  /**
+   * @param {Event & { currentTarget: EventTarget & HTMLInputElement; }} e
+   */
   function InputDeviceInfo(e) {
-    search.set(e.target.value);
+    search.set(e.currentTarget.value);
     console.log($search);
   }
 </script>
@@ -60,7 +58,7 @@
 
         <div class="mesageContainer">
           {#each $contacts as user (user.id)}
-            {#if search == '' || `${user.fn} + ' ' + ${user.ln}`.toLowerCase().includes($search.toLowerCase())}
+            {#if $search == '' || `${user.fn} ${user.ln}`.toLowerCase().includes($search.toLowerCase())}
               <a href={`/messages/${user.id}`}>
                 <div class="user" class:active={$page.params.id === String(user.id)}>
                   <div class="imag" class:active={user.loggedin}>
