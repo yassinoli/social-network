@@ -41,33 +41,18 @@ func (app *App) UnfollowHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	targetUserID := profilePathUserID(r)
-	if targetUserID == "" {
+	requesterID := profilePathUserID(r)
+	if requesterID == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"message": "User ID is required",
 		})
 		return
 	}
 
-	var req struct {
-		ViewerID string `json:"viewer_id"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	targetUserID := r.Context().Value(idG).(string)
+	if targetUserID == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"message": "Invalid request body",
-		})
-		return
-	}
-
-	viewerID := r.Context().Value(idG).(string)
-	if viewerID == "" {
-		viewerID = strings.TrimSpace(r.URL.Query().Get("viewer_id"))
-	}
-
-	if viewerID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"message": "Viewer ID is required",
+			"message": "Unauthorized",
 		})
 		return
 	}
@@ -77,7 +62,7 @@ func (app *App) AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Reques
 		INSERT INTO followers (id, follower_id, following_id)
 		VALUES (?, ?, ?)
 		ON CONFLICT(follower_id, following_id) DO NOTHING
-	`, mustNewID(), viewerID, targetUserID)
+	`, mustNewID(), requesterID, targetUserID)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"message": "Failed to accept follow request",
@@ -89,7 +74,7 @@ func (app *App) AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Reques
 	res, err := app.DB.Exec(`
 		DELETE FROM follow_requests
 		WHERE follower_id = ? AND following_id = ? AND status = 'pending'
-	`, viewerID, targetUserID)
+	`, requesterID, targetUserID)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"message": "Failed to clear follow request",
@@ -114,33 +99,18 @@ func (app *App) AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Reques
 func (app *App) DeclineFollowRequestHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	targetUserID := profilePathUserID(r)
-	if targetUserID == "" {
+	requesterID := profilePathUserID(r)
+	if requesterID == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"message": "User ID is required",
 		})
 		return
 	}
 
-	var req struct {
-		ViewerID string `json:"viewer_id"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	targetUserID := r.Context().Value(idG).(string)
+	if targetUserID == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"message": "Invalid request body",
-		})
-		return
-	}
-
-	viewerID := r.Context().Value(idG).(string)
-	if viewerID == "" {
-		viewerID = strings.TrimSpace(r.URL.Query().Get("viewer_id"))
-	}
-
-	if viewerID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"message": "Viewer ID is required",
+			"message": "Unauthorized",
 		})
 		return
 	}
@@ -149,7 +119,7 @@ func (app *App) DeclineFollowRequestHandler(w http.ResponseWriter, r *http.Reque
 	res, err := app.DB.Exec(`
 		DELETE FROM follow_requests
 		WHERE follower_id = ? AND following_id = ? AND status = 'pending'
-	`, viewerID, targetUserID)
+	`, requesterID, targetUserID)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"message": "Failed to decline follow request",

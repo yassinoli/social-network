@@ -710,6 +710,7 @@
 
       <div class="hero-actions">
         {#if group.isMember}
+          <a href={`/group/${groupId}/message`} class="button button-ghost"> Group Messages </a>
           <button type="button" class="button button-ghost" onclick={() => setActiveTab('users')}> Members </button>
           <button type="button" class="button button-primary" onclick={() => (showEventModal = true)}> Create Event </button>
         {:else}

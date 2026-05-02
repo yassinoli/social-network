@@ -110,6 +110,8 @@ func main() {
 	mux.HandleFunc("/api/group/{id}/join-requests", app.GetGroupJoinRequestsHandler)
 	mux.HandleFunc("/api/group/{id}/leave", app.LeaveGroupHandler)
 	mux.HandleFunc("/api/group/{id}/invite", app.InviteToGroupHandler)
+	mux.HandleFunc("/api/group/{id}/invite/accept", app.AcceptGroupInvitationHandler)
+	mux.HandleFunc("/api/group/{id}/invite/decline", app.DeclineGroupInvitationHandler)
 	mux.HandleFunc("/api/group/{id}/invite-candidates", app.GroupInviteCandidatesHandler)
 	mux.HandleFunc("/api/group/{id}/join-requests/accept", app.AcceptGroupJoinHandler)
 	mux.HandleFunc("/api/group/{id}/join-requests/decline", app.DeclineGroupJoinHandler)

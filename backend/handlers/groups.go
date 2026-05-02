@@ -1007,6 +1007,122 @@ func (app *App) InviteToGroupHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (app *App) AcceptGroupInvitationHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	if r.Method != http.MethodPost {
+		fmt.Println("Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	groupID := r.PathValue("id")
+	userID := r.Context().Value(idG).(string)
+
+	_, err := app.getGroupSummary(groupID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			fmt.Println("Group not found", http.StatusNotFound)
+			return
+		}
+		fmt.Println("Failed to fetch group", http.StatusInternalServerError)
+		return
+	}
+
+	var exists bool
+	err = app.DB.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1
+			FROM group_invitations
+			WHERE group_id = ? AND invitee_id = ? AND status = 'pending'
+		)
+	`, groupID, userID).Scan(&exists)
+	if err != nil {
+		fmt.Println("Failed to check invitation", http.StatusInternalServerError)
+		return
+	}
+	if !exists {
+		writeJSON(w, http.StatusNotFound, map[string]string{
+			"message": "Invitation not found",
+		})
+		return
+	}
+
+	_, err = app.DB.Exec(`
+		INSERT INTO group_members (group_id, user_id, type)
+		VALUES (?, ?, 'Member')
+		ON CONFLICT(group_id, user_id) DO NOTHING
+	`, groupID, userID)
+	if err != nil {
+		fmt.Println("Failed to accept invitation", http.StatusInternalServerError)
+		return
+	}
+
+	_, err = app.DB.Exec(`
+		UPDATE group_invitations
+		SET status = 'accepted'
+		WHERE group_id = ? AND invitee_id = ? AND status = 'pending'
+	`, groupID, userID)
+	if err != nil {
+		fmt.Println("Failed to update invitation", http.StatusInternalServerError)
+		return
+	}
+
+	_, _ = app.DB.Exec(`
+		DELETE FROM group_requests
+		WHERE group_id = ? AND user_id = ?
+	`, groupID, userID)
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"accepted": true,
+		"groupId":  groupID,
+	})
+}
+
+func (app *App) DeclineGroupInvitationHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	if r.Method != http.MethodPost {
+		fmt.Println("Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	groupID := r.PathValue("id")
+	userID := r.Context().Value(idG).(string)
+
+	result, err := app.DB.Exec(`
+		UPDATE group_invitations
+		SET status = 'declined'
+		WHERE group_id = ? AND invitee_id = ? AND status = 'pending'
+	`, groupID, userID)
+	if err != nil {
+		fmt.Println("Failed to decline invitation", http.StatusInternalServerError)
+		return
+	}
+
+	rowsAffected, _ := result.RowsAffected()
+	if rowsAffected == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{
+			"message": "Invitation not found",
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"declined": true,
+		"groupId":  groupID,
+	})
+}
+
 func (app *App) GetGroupJoinRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 

@@ -1,27 +1,33 @@
 <script>
+  // @ts-nocheck
   import messages from '$lib/assets/messages.svg';
   import notifications from '$lib/assets/notifications.svg';
   import logoutIcon from '$lib/assets/logout.svg';
   import defaultAvatar from '$lib/assets/default.jpeg';
-  import { onMount, tick } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { userState } from '$lib/components/state.svelte';
   import { contacts } from '$lib/js/Messagesfunction';
   import { wsStore } from '$lib/components/store';
   let showNotificationsState = false;
-  
+  let messageNotificationCount = 0;
+  let followRequests = [];
+  let groupInvitations = [];
+  let notificationsLoading = false;
+  let notificationTimer;
+  let processingNotification = {};
+  $: normalNotificationCount = followRequests.length + groupInvitations.length;
+
   function showNotifications() {
     if (!showNotificationsState) {
       showNotificationsState = true;
-      console.log('show notifications', showNotificationsState);
+      fetchNotifications();
     } else {
       showNotificationsState = false;
-      console.log('hide notifications', showNotificationsState);
     }
   }
 
   function hideNotifications() {
     showNotificationsState = false;
-    console.log('hide notifications', showNotificationsState);
   }
   /**
    * @type {string | null}
@@ -55,6 +61,147 @@
    * @type {string | null}
    */
   let about_me;
+
+  function resetMessageNotifications() {
+    messageNotificationCount = 0;
+  }
+
+  function shouldCountMessageNotification(msg) {
+    if (!msg || !user_id) return false;
+    if (String(msg.sender?.id) === String(user_id)) return false;
+
+    if (typeof window === 'undefined') return true;
+
+    const path = window.location.pathname;
+    if (msg.type === 'private') {
+      return path !== `/messages/${msg.sender?.id}`;
+    }
+
+    if (msg.type === 'group') {
+      return path !== `/group/${msg.reciver?.id}/message`;
+    }
+
+    return false;
+  }
+
+  async function fetchNotifications() {
+    notificationsLoading = true;
+    try {
+      const res = await fetch('http://localhost:8080/api/notifications', {
+        method: 'GET',
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error('Failed to fetch notifications');
+      }
+
+      const data = await res.json();
+      followRequests = data.followRequests || [];
+      groupInvitations = data.groupInvitations || [];
+    } catch (error) {
+      console.error(error);
+      followRequests = [];
+      groupInvitations = [];
+    } finally {
+      notificationsLoading = false;
+    }
+    console.log('Follow Requests:', followRequests);
+    console.log('Group Invitations:', groupInvitations);
+  }
+
+  async function acceptFollowRequest(userId) {
+    processingNotification = { ...processingNotification, [`follow-accept-${userId}`]: true };
+    try {
+      const res = await fetch(`http://localhost:8080/api/follow-requests/${userId}/accept`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error('Failed to accept follow request');
+      }
+
+      await fetchNotifications();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      processingNotification = { ...processingNotification, [`follow-accept-${userId}`]: false };
+    }
+  }
+
+  async function declineFollowRequest(userId) {
+    processingNotification = { ...processingNotification, [`follow-decline-${userId}`]: true };
+    try {
+      const res = await fetch(`http://localhost:8080/api/follow-requests/${userId}/decline`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error('Failed to decline follow request');
+      }
+
+      await fetchNotifications();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      processingNotification = { ...processingNotification, [`follow-decline-${userId}`]: false };
+    }
+  }
+
+  async function acceptGroupInvitation(groupId) {
+    processingNotification = { ...processingNotification, [`group-accept-${groupId}`]: true };
+    try {
+      const res = await fetch(`http://localhost:8080/api/group/${groupId}/invite/accept`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error('Failed to accept group invitation');
+      }
+
+      await fetchNotifications();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      processingNotification = { ...processingNotification, [`group-accept-${groupId}`]: false };
+    }
+  }
+
+  async function declineGroupInvitation(groupId) {
+    processingNotification = { ...processingNotification, [`group-decline-${groupId}`]: true };
+    try {
+      const res = await fetch(`http://localhost:8080/api/group/${groupId}/invite/decline`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error('Failed to decline group invitation');
+      }
+
+      await fetchNotifications();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      processingNotification = { ...processingNotification, [`group-decline-${groupId}`]: false };
+    }
+  }
+
   onMount(() => {
     user_id = localStorage.getItem('user_id');
     if (!user_id) {
@@ -76,6 +223,10 @@
     avatar_path = localStorage.getItem('avatar_path');
     nickname = localStorage.getItem('nickname');
     about_me = localStorage.getItem('about_me');
+    fetchNotifications();
+    notificationTimer = setInterval(() => {
+      fetchNotifications();
+    }, 20000);
   });
 
   // logout function that clears the local storage and redirects to the login page
@@ -121,9 +272,15 @@
         switch (msg.type) {
           case 'private':
             userState.update((s) => ({ ...s, lastMessage: msg }));
+            if (shouldCountMessageNotification(msg)) {
+              messageNotificationCount += 1;
+            }
             break;
           case 'group':
             userState.update((s) => ({ ...s, lastMessage: msg }));
+            if (shouldCountMessageNotification(msg)) {
+              messageNotificationCount += 1;
+            }
             break;
           case 'log':
             contacts.update((list) => {
@@ -148,6 +305,13 @@
       console.error(e);
     }
   });
+
+  onDestroy(() => {
+    clearInterval(notificationTimer);
+    if (ws) {
+      ws.close();
+    }
+  });
 </script>
 
 <nav>
@@ -160,15 +324,19 @@
   <div class="user-profile-messages-notifications">
     <button on:click={showNotifications} class="notifications">
       <img src={notifications} alt="notifications" />
-      <div class="notification-state">
-        <div class="notification-state-number">3</div>
-      </div>
+      {#if normalNotificationCount > 0}
+        <div class="notification-state">
+          <div class="notification-state-number">{normalNotificationCount > 9 ? '9+' : normalNotificationCount}</div>
+        </div>
+      {/if}
     </button>
-    <a href="/messages" class="messages-notifications">
+    <a href="/messages" class="messages-notifications" on:click={resetMessageNotifications}>
       <img src={messages} alt="messages notifications" />
-      <div class="messages-notifications-state">
-        <div class="messages-notifications-state-number">3</div>
-      </div>
+      {#if messageNotificationCount > 0}
+        <div class="messages-notifications-state">
+          <div class="messages-notifications-state-number">{messageNotificationCount > 9 ? '9+' : messageNotificationCount}</div>
+        </div>
+      {/if}
     </a>
     <a class="header-current-user-picture" href="/profile/{user_id}">
       {#if avatar_path}
@@ -187,17 +355,40 @@
       <button on:click={hideNotifications} class="close-notifications-body">
         <p>Close</p>
       </button>
-      <div class="empty-div" style="height: 60px;"></div>
-      <div class="notification-item">
-        <p>Mostafa Haydar liked your post</p>
-        <div class="actions">
-          <div class="remove-notification">
-            <p>Remove</p>
+      <div class="notifications-scroll">
+        <div class="empty-div" style="height: 60px;"></div>
+        <div class="notifications-title">Notifications</div>
+
+        {#if notificationsLoading && normalNotificationCount === 0}
+          <div class="notification-item">
+            <p>Loading notifications...</p>
           </div>
-          <div class="show-post">
-            <p>Show Post</p>
+        {:else if normalNotificationCount === 0}
+          <div class="notification-item">
+            <p>No new notifications</p>
           </div>
-        </div>
+        {:else}
+          {#each followRequests as request (request.userId)}
+            <div class="notification-item">
+              <p><strong>{request.first_name} {request.last_name}</strong> sent you a follow request.</p>
+              <div class="actions">
+                <button class="remove-notification" disabled={processingNotification[`follow-decline-${request.userId}`]} on:click={() => declineFollowRequest(request.userId)}> Decline </button>
+                <button class="show-post" disabled={processingNotification[`follow-accept-${request.userId}`]} on:click={() => acceptFollowRequest(request.userId)}> Accept </button>
+              </div>
+            </div>
+          {/each}
+
+          {#each groupInvitations as invitation (invitation.groupId)}
+            <div class="notification-item">
+              <p><strong>{invitation.inviterName}</strong> invited you to join <strong>{invitation.groupName}</strong>.</p>
+              <div class="actions">
+                <a class="open-link" href={`/group/${invitation.groupId}`}>Open</a>
+                <button class="remove-notification" disabled={processingNotification[`group-decline-${invitation.groupId}`]} on:click={() => declineGroupInvitation(invitation.groupId)}> Decline </button>
+                <button class="show-post" disabled={processingNotification[`group-accept-${invitation.groupId}`]} on:click={() => acceptGroupInvitation(invitation.groupId)}> Accept </button>
+              </div>
+            </div>
+          {/each}
+        {/if}
       </div>
     </div>
   {/if}
@@ -267,8 +458,9 @@
   }
   .notification-state,
   .messages-notifications-state {
-    width: 15px !important;
+    min-width: 15px !important;
     height: 15px !important;
+    padding: 0 4px !important;
     border-radius: 50% !important;
     background-color: #ff3b30 !important;
     display: flex !important;
@@ -327,7 +519,7 @@
 
   .notifications-body {
     width: 300px !important;
-    height: 400px !important;
+    max-height: 400px !important;
     background-color: white !important;
     position: absolute !important;
     top: 70px !important;
@@ -335,6 +527,19 @@
     box-shadow: 0px 20px 50px 2px #dbdbdb59 !important;
     border-radius: 25px !important;
     z-index: 100 !important;
+  }
+  .notifications-scroll {
+    max-height: 400px !important;
+    overflow-y: auto !important;
+    padding-bottom: 16px !important;
+    border-radius: 25px !important;
+  }
+  .notifications-title {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: #181c1d !important;
+    margin-left: 5% !important;
+    margin-bottom: 12px !important;
   }
   .notification-item {
     width: 90% !important;
@@ -349,6 +554,7 @@
     font-size: 14px !important;
     color: #434748 !important;
     font-weight: 600 !important;
+    line-height: 1.5 !important;
   }
   .actions {
     width: 100% !important;
@@ -364,7 +570,7 @@
     height: 30px !important;
     border-radius: 5px !important;
     background-color: #e7e7e783 !important;
-    display: flex !important;
+    display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     color: #181c1d !important;
@@ -374,13 +580,14 @@
     color: #434748 !important;
     font-weight: 600 !important;
     padding: 5px 10px !important;
+    border: none !important;
   }
   .show-post {
     width: auto !important;
     height: 30px !important;
     border-radius: 5px !important;
     background-color: #e7e7e783 !important;
-    display: flex !important;
+    display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     padding: 5px 10px !important;
@@ -388,6 +595,24 @@
     font-size: 14px !important;
     background-color: #ffffff !important;
     padding: 5px 10px !important;
+    border: none !important;
+    color: #181c1d !important;
+    font-weight: 600 !important;
+  }
+  .open-link {
+    width: auto !important;
+    height: 30px !important;
+    border-radius: 5px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 5px 10px !important;
+    cursor: pointer !important;
+    font-size: 14px !important;
+    background-color: #ffffff !important;
+    color: #181c1d !important;
+    font-weight: 600 !important;
+    border: 1px solid #e7e7e7 !important;
   }
   .close-notifications-body {
     width: 80px !important;
