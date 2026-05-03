@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"social-network/helpers"
 	models "social-network/models/structs"
 
 	"github.com/google/uuid"
@@ -147,7 +148,10 @@ func (app *App) getUserReaction(table string, targetColumn string, targetID stri
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}
-	return reaction, err
+	if err != nil {
+		return "", err
+	}
+	return normalizeReactionType(reaction), nil
 }
 
 func (app *App) getCommentsByPostID(postID string, userID string) ([]GroupCommentResponse, error) {
@@ -246,7 +250,7 @@ func (app *App) upsertReaction(table string, targetColumn string, targetID strin
 		return err
 	}
 
-	if existing == reactionType {
+	if strings.EqualFold(strings.TrimSpace(existing), reactionType) {
 		_, err = app.DB.Exec(`
 			DELETE FROM `+table+`
 			WHERE `+targetColumn+` = ? AND user_id = ?
@@ -1415,6 +1419,12 @@ func (app *App) CreatePostInGroupHandler(w http.ResponseWriter, r *http.Request)
 	req.Content = strings.TrimSpace(req.Content)
 	if req.Title == "" && req.Content == "" && strings.TrimSpace(req.Image) == "" {
 		fmt.Println("Post content is required", http.StatusBadRequest)
+		return
+	}
+
+	if err := helpers.ValidateOptionalDataURL(req.Image); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 		return
 	}
 

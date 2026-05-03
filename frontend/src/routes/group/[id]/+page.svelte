@@ -353,6 +353,20 @@
     };
   }
 
+  /** Aligned with backend helpers.ValidateOptionalDataURL and home/+page.svelte. */
+  const ALLOWED_POST_IMAGE_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+  const MAX_POST_IMAGE_BYTES = 2 * 1024 * 1024;
+
+  /**
+   * @param {File | undefined | null} file
+   */
+  function isAllowedPostImageFile(file) {
+    if (!file) return false;
+    if (ALLOWED_POST_IMAGE_MIME.includes(file.type)) return true;
+    const name = file.name.toLowerCase();
+    return /\.(jpe?g|png|gif|webp)$/.test(name);
+  }
+
   function formatReactionSummary(items = []) {
     if (!items.length) return 'No reactions yet';
     return items.map((item) => `${item.type} ${item.count}`).join(' | ');
@@ -408,7 +422,14 @@
       });
 
       if (!res.ok) {
-        throw new Error(await res.text());
+        let message = '';
+        try {
+          const errJson = await res.json();
+          message = typeof errJson?.error === 'string' ? errJson.error : '';
+        } catch {
+          message = await res.text().catch(() => '');
+        }
+        throw new Error(message || 'Could not create the post.');
       }
 
       const newPost = await res.json();
@@ -417,22 +438,40 @@
       postText = '';
       postImage = '';
       postImageName = '';
+      const fileInput = document.getElementById('group-post-image');
+      if (fileInput instanceof HTMLInputElement) fileInput.value = '';
     } catch (error) {
       console.error(error);
-      alert('Could not create the post.');
+      alert(error?.message ?? 'Could not create the post.');
     } finally {
       posting = false;
     }
   }
 
+  /**
+   * @param {Event & { currentTarget: HTMLInputElement }} event
+   */
   function onSelectPostImage(event) {
-    const file = event.currentTarget.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) {
+      postImage = '';
+      postImageName = '';
       return;
     }
 
-    if (!file.type.startsWith('image/')) {
-      alert('Please select an image file.');
+    if (!isAllowedPostImageFile(file)) {
+      alert('Please select a JPEG, PNG, GIF, or WebP image.');
+      input.value = '';
+      postImage = '';
+      postImageName = '';
+      return;
+    }
+    if (file.size > MAX_POST_IMAGE_BYTES) {
+      alert('Image must be smaller than 2 MB.');
+      input.value = '';
+      postImage = '';
+      postImageName = '';
       return;
     }
 
@@ -443,6 +482,9 @@
     };
     reader.onerror = () => {
       alert('Could not read selected image.');
+      input.value = '';
+      postImage = '';
+      postImageName = '';
     };
     reader.readAsDataURL(file);
   }
@@ -450,6 +492,10 @@
   function clearPostImage() {
     postImage = '';
     postImageName = '';
+    const el = document.getElementById('group-post-image');
+    if (el instanceof HTMLInputElement) {
+      el.value = '';
+    }
   }
 
   async function decideAllJoinRequests(decision) {
@@ -765,7 +811,7 @@
               <div class="composer-actions">
                 <div class="composer-tools">
                   <label class="button button-ghost button-inline" for="group-post-image">Add image</label>
-                  <input id="group-post-image" type="file" accept="image/*" onchange={onSelectPostImage} />
+                  <input id="group-post-image" type="file" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" onchange={onSelectPostImage} />
                   {#if postImageName}
                     <span class="file-chip">{truncateText(postImageName, 28)}</span>
                   {/if}
