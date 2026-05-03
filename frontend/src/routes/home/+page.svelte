@@ -48,7 +48,6 @@
   $: if (privacy === 'private') {
     showFollowersSection();
   }
-  fetchapi();
 
   async function fetchapi() {
     content = '';
@@ -59,8 +58,12 @@
         credentials: 'include',
       });
       if (!res.ok) {
-        const data = await res.json();
-        console.log('error :', data.error);
+        try {
+          errBody = await res.json();
+        } catch {
+          /* ignore non-JSON error bodies */
+        }
+        console.warn('Posts fetch failed:', errBody?.error ?? res.statusText);
         return;
       }
       const homeData = await res.json();
@@ -93,7 +96,7 @@
       });
       if (!res.ok) {
         const data = await res.json();
-        showFailMessage(data.error);
+        showFailMessage(data?.error ?? 'Could not publish post');
         return;
       }
       const data = await res.json();
@@ -131,8 +134,7 @@
 
     if (!res.ok) {
       let data = await res.json();
-      showFailMessage(data.error);
-      console.log('error');
+      showFailMessage(data?.error ?? 'Could not add comment');
       return;
     }
     fetchapi();
@@ -158,8 +160,7 @@
 
     if (!res.ok) {
       let data = await res.json();
-      showFailMessage(data.error);
-      console.log('error:', data.error);
+      showFailMessage(data?.error ?? 'Could not update like');
       return;
     }
     let data = await res.json();
@@ -249,8 +250,13 @@
         credentials: 'include',
       });
       if (!res.ok) {
-        const data = await res.json();
-        console.log('error :', data.error);
+        let errBody = null;
+        try {
+          errBody = await res.json();
+        } catch {
+          /* ignore */
+        }
+        console.warn('Users fetch failed:', errBody?.error ?? res.statusText);
         return;
       }
       const data = await res.json();
@@ -278,8 +284,6 @@
     }
     followersSection = false;
   }
-
-  fetchUsers();
 
   async function fetchRecentMessages() {
     recentMessagesLoading = true;
@@ -311,6 +315,8 @@
   }
 
   onMount(() => {
+    fetchapi();
+    fetchUsers();
     fetchRecentMessages();
   });
 </script>
@@ -412,7 +418,11 @@
         <div class="post-container">
           <div class="post-owner-container">
             <div class="owner-picture">
-              <img src={ownerPicture} alt="post-owner-pic" />
+            {#if post.avatar_path}
+              <img src={`http://localhost:8080/${post.avatar_path}`} alt="post-owner-pic" />
+            {:else}
+              <img src={defaultAvatar} alt="post-owner-pic" />
+            {/if}
             </div>
             <div class="owner-name-post-date">
               <p class="owner-name">{post.firstname + ' ' + post.lastname}</p>
@@ -421,7 +431,7 @@
           </div>
           <div class="image-container">
             {#if post.image_path}
-              <img src={`http://localhost:8080${post.image_path}`} alt="post" />
+              <img src={`http://localhost:8080/${post.image_path}`} alt="post" />
             {/if}
           </div>
           <div class="post-content-container">{post.content}</div>
@@ -442,13 +452,13 @@
     <div class="messages-container">
       <div class="recent-messages-container">
         <div class="recent-messages-title">recent messages</div>
-        {#if recentMessagesLoading && $contacts.length === 0}
+        {#if recentMessagesLoading && $contacts?.length === 0}
           <div class="recent-message-contianer">
             <div class="sender-name-and-message">
               <p>Loading messages...</p>
             </div>
           </div>
-        {:else if $contacts.length === 0}
+        {:else if !$contacts || $contacts?.length === 0}
           <div class="recent-message-contianer">
             <div class="sender-name-and-message">
               <p>No recent conversations yet</p>
@@ -456,7 +466,7 @@
             </div>
           </div>
         {:else}
-          {#each $contacts.slice(0, 4) as recentMessage}
+          {#each $contacts?.slice(0, 4) as recentMessage}
             <a href={`/messages/${recentMessage.id}`} class="recent-message-contianer">
               <div class="sender-profile">
                 <img src={recentMessage.avatar?.String ? 'http://localhost:8080/' + recentMessage.avatar.String : defaultAvatar} alt={recentMessage.fn + ' ' + recentMessage.ln} />

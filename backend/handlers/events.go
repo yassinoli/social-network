@@ -74,14 +74,11 @@ func (app *App) CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	fn := r.Context().Value(firstNameG).(string)
-	ln := r.Context().Value(lastNameG).(string)
-
 	eventID := uuid.New().String()
 	_, err = app.DB.Exec(`
 		INSERT INTO events (id, group_id, title, description, event_date, created_by)
 		VALUES (?, ?, ?, ?, ?, ?)
-	`, eventID, groupID, payload.Title, payload.Description, payload.Date, fn+" "+ln)
+	`, eventID, groupID, payload.Title, payload.Description, payload.Date, userID)
 	if err != nil {
 		fmt.Println("Failed to create event", http.StatusInternalServerError)
 		return

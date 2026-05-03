@@ -81,7 +81,7 @@
     currentUserId = localStorage.getItem('user_id') ?? '';
   }
 
-  $: if (requestKey && requestKey !== lastLoadedKey) {
+  $: if (browser && requestKey && requestKey !== lastLoadedKey) {
     lastLoadedKey = requestKey;
     loadProfile();
   }

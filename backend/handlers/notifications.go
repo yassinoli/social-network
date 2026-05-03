@@ -14,18 +14,42 @@ type FollowRequestNotification struct {
 }
 
 type GroupInvitationNotification struct {
-	GroupID      string `json:"groupId"`
-	GroupName    string `json:"groupName"`
-	InviterID    string `json:"inviterId"`
-	InviterName  string `json:"inviterName"`
+	GroupID       string `json:"groupId"`
+	GroupName     string `json:"groupName"`
+	InviterID     string `json:"inviterId"`
+	InviterName   string `json:"inviterName"`
 	InviterAvatar string `json:"inviterAvatar"`
-	CreatedAt    string `json:"createdAt"`
+	CreatedAt     string `json:"createdAt"`
+}
+
+// GroupJoinRequestNotification is for group admins: a user requested to join their group.
+type GroupJoinRequestNotification struct {
+	GroupID   string `json:"groupId"`
+	GroupName string `json:"groupName"`
+	UserID    string `json:"userId"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Avatar    string `json:"avatar"`
+	CreatedAt string `json:"createdAt"`
+}
+
+// GroupNewEventNotification is for members when someone else creates an event in their group.
+type GroupNewEventNotification struct {
+	EventID    string `json:"eventId"`
+	GroupID    string `json:"groupId"`
+	GroupName  string `json:"groupName"`
+	EventTitle string `json:"eventTitle"`
+	EventDate  string `json:"eventDate"`
+	CreatorName string `json:"creatorName"`
+	CreatedAt  string `json:"createdAt"`
 }
 
 type NotificationResponse struct {
-	FollowRequests   []FollowRequestNotification   `json:"followRequests"`
-	GroupInvitations []GroupInvitationNotification `json:"groupInvitations"`
-	Count            int                           `json:"count"`
+	FollowRequests        []FollowRequestNotification        `json:"followRequests"`
+	GroupInvitations      []GroupInvitationNotification      `json:"groupInvitations"`
+	GroupJoinRequests     []GroupJoinRequestNotification     `json:"groupJoinRequests"`
+	GroupNewEvents        []GroupNewEventNotification        `json:"groupNewEvents"`
+	Count                 int                                `json:"count"`
 }
 
 func (app *App) NotificationsHandler(w http.ResponseWriter, r *http.Request) {
@@ -49,6 +73,8 @@ func (app *App) NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 
 	followRequests := make([]FollowRequestNotification, 0)
 	groupInvitations := make([]GroupInvitationNotification, 0)
+	groupJoinRequests := make([]GroupJoinRequestNotification, 0)
+	groupNewEvents := make([]GroupNewEventNotification, 0)
 
 	followRows, err := app.DB.Query(`
 		SELECT fr.follower_id, COALESCE(u.first_name, ''), COALESCE(u.last_name, ''), COALESCE(u.avatar_path, ''), fr.created_at
@@ -109,9 +135,81 @@ func (app *App) NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	joinRows, err := app.DB.Query(`
+		SELECT CAST(gr.group_id AS TEXT), COALESCE(g.title, ''), gr.user_id,
+			COALESCE(u.first_name, ''), COALESCE(u.last_name, ''), COALESCE(u.avatar_path, ''), gr.created_at
+		FROM group_requests gr
+		JOIN groups g ON g.id = gr.group_id
+		JOIN group_members admin_gm ON admin_gm.group_id = gr.group_id
+				AND admin_gm.user_id = ? AND admin_gm.type = 'Admin'
+		JOIN users u ON u.id = gr.user_id
+		LEFT JOIN group_members req_member ON req_member.group_id = gr.group_id
+				AND req_member.user_id = gr.user_id
+		WHERE req_member.user_id IS NULL
+		ORDER BY gr.created_at DESC
+	`, userID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load join request notifications"})
+		return
+	}
+	defer joinRows.Close()
+
+	for joinRows.Next() {
+		var item GroupJoinRequestNotification
+		var avatar sql.NullString
+		if err := joinRows.Scan(&item.GroupID, &item.GroupName, &item.UserID, &item.FirstName, &item.LastName, &avatar, &item.CreatedAt); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse join request notifications"})
+			return
+		}
+		item.Avatar = publicAssetPath(avatar)
+		groupJoinRequests = append(groupJoinRequests, item)
+	}
+	if err := joinRows.Err(); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read join request notifications"})
+		return
+	}
+
+	eventRows, err := app.DB.Query(`
+		SELECT e.id, CAST(e.group_id AS TEXT), COALESCE(g.title, ''), COALESCE(e.title, ''), COALESCE(e.event_date, ''),
+			TRIM(COALESCE(creator.first_name, '') || ' ' || COALESCE(creator.last_name, '')), e.created_at
+		FROM events e
+		JOIN groups g ON g.id = e.group_id
+		JOIN group_members gm ON gm.group_id = e.group_id AND gm.user_id = ?
+		LEFT JOIN users creator ON creator.id = e.created_by
+		WHERE e.created_by IS NOT NULL AND e.created_by != ?
+			AND datetime(e.created_at) > datetime('now', '-14 days')
+		ORDER BY e.created_at DESC
+		LIMIT 20
+	`, userID, userID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load event notifications"})
+		return
+	}
+	defer eventRows.Close()
+
+	for eventRows.Next() {
+		var item GroupNewEventNotification
+		if err := eventRows.Scan(&item.EventID, &item.GroupID, &item.GroupName, &item.EventTitle, &item.EventDate, &item.CreatorName, &item.CreatedAt); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse event notifications"})
+			return
+		}
+		if item.CreatorName == "" {
+			item.CreatorName = "A member"
+		}
+		groupNewEvents = append(groupNewEvents, item)
+	}
+	if err := eventRows.Err(); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read event notifications"})
+		return
+	}
+
+	total := len(followRequests) + len(groupInvitations) + len(groupJoinRequests) + len(groupNewEvents)
+
 	writeJSON(w, http.StatusOK, NotificationResponse{
-		FollowRequests:   followRequests,
-		GroupInvitations: groupInvitations,
-		Count:            len(followRequests) + len(groupInvitations),
+		FollowRequests:    followRequests,
+		GroupInvitations:  groupInvitations,
+		GroupJoinRequests: groupJoinRequests,
+		GroupNewEvents:    groupNewEvents,
+		Count:             total,
 	})
 }

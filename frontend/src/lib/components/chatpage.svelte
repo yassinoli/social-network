@@ -1,5 +1,6 @@
 <!-- ChatPage.svelte — reusable for both /messages/[id] and /group/[id] -->
 <script>
+  import { browser } from '$app/environment';
   import { tick, onDestroy, onMount } from 'svelte';
   import { contacts } from '$lib/js/Messagesfunction.js';
   import Messages from './Messages.svelte';
@@ -109,7 +110,7 @@
   }
   const emojis = ['😀', '😂', '😍', '😎', '😭', '🔥', '👍', '❤️', '😡', '🥶'];
 
-  $: if (friendId && currentId && friendId !== currentId) {
+  $: if (browser && friendId && currentId && friendId !== currentId) {
     messages = [];
     stopLoading = false;
     offset = 0;

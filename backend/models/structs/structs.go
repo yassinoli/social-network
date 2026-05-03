@@ -46,6 +46,7 @@ type Post struct {
 	UserID    string    `json:"user_id"`
 	Firstname string    `json:"firstname"`
 	Lastname  string    `json:"lastname"`
+	Avatar    string    `json:"avatar_path"`
 	Content   string    `json:"content"`
 	ImagePath string    `json:"image_path"`
 	Privacy   string    `json:"privacy"`

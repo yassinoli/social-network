@@ -12,10 +12,12 @@
   let messageNotificationCount = 0;
   let followRequests = [];
   let groupInvitations = [];
+  let groupJoinRequests = [];
+  let groupNewEvents = [];
   let notificationsLoading = false;
   let notificationTimer;
   let processingNotification = {};
-  $: normalNotificationCount = followRequests.length + groupInvitations.length;
+  $: normalNotificationCount = followRequests.length + groupInvitations.length + groupJoinRequests.length + groupNewEvents.length;
 
   function showNotifications() {
     if (!showNotificationsState) {
@@ -123,15 +125,17 @@
       const data = await res.json();
       followRequests = data.followRequests || [];
       groupInvitations = data.groupInvitations || [];
+      groupJoinRequests = data.groupJoinRequests || [];
+      groupNewEvents = data.groupNewEvents || [];
     } catch (error) {
       console.error(error);
       followRequests = [];
       groupInvitations = [];
+      groupJoinRequests = [];
+      groupNewEvents = [];
     } finally {
       notificationsLoading = false;
     }
-    console.log('Follow Requests:', followRequests);
-    console.log('Group Invitations:', groupInvitations);
   }
 
   async function acceptFollowRequest(userId) {
@@ -226,6 +230,44 @@
     }
   }
 
+  async function acceptGroupJoinRequest(groupId, joinUserId) {
+    const key = `join-accept-${groupId}-${joinUserId}`;
+    processingNotification = { ...processingNotification, [key]: true };
+    try {
+      const res = await fetch(`http://localhost:8080/api/group/${groupId}/join-requests/accept`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ userId: joinUserId }),
+      });
+      if (!res.ok) throw new Error('Failed to accept join request');
+      await fetchNotifications();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      processingNotification = { ...processingNotification, [key]: false };
+    }
+  }
+
+  async function declineGroupJoinRequest(groupId, joinUserId) {
+    const key = `join-decline-${groupId}-${joinUserId}`;
+    processingNotification = { ...processingNotification, [key]: true };
+    try {
+      const res = await fetch(`http://localhost:8080/api/group/${groupId}/join-requests/decline`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ userId: joinUserId }),
+      });
+      if (!res.ok) throw new Error('Failed to decline join request');
+      await fetchNotifications();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      processingNotification = { ...processingNotification, [key]: false };
+    }
+  }
+
   onMount(() => {
     user_id = localStorage.getItem('user_id');
     if (!user_id) {
@@ -250,7 +292,7 @@
     fetchNotifications();
     notificationTimer = setInterval(() => {
       fetchNotifications();
-    }, 20000);
+    }, 5000);
   });
 
   // logout function that clears the local storage and redirects to the login page
@@ -413,6 +455,34 @@
               </div>
             </div>
           {/each}
+
+          {#each groupJoinRequests as jr (`${jr.groupId}-${jr.userId}`)}
+            <div class="notification-item">
+              <p>
+                <strong>{jr.first_name} {jr.last_name}</strong> requested to join
+                <strong>{jr.groupName}</strong>.
+              </p>
+              <div class="actions">
+                <a class="open-link" href={`/group/${jr.groupId}`}>Group</a>
+                <button class="remove-notification" disabled={processingNotification[`join-decline-${jr.groupId}-${jr.userId}`]} on:click={() => declineGroupJoinRequest(jr.groupId, jr.userId)}> Decline </button>
+                <button class="show-post" disabled={processingNotification[`join-accept-${jr.groupId}-${jr.userId}`]} on:click={() => acceptGroupJoinRequest(jr.groupId, jr.userId)}> Accept </button>
+              </div>
+            </div>
+          {/each}
+
+          {#each groupNewEvents as ev (ev.eventId)}
+            <div class="notification-item">
+              <p>
+                New event in <strong>{ev.groupName}</strong>:
+                <strong>{ev.eventTitle}</strong>
+                <span class="notification-meta"> · {ev.creatorName}</span>
+              </p>
+              <div class="actions">
+                <a class="open-link" href={`/event/${ev.eventId}`}>View event</a>
+                <a class="open-link" href={`/group/${ev.groupId}`}>Open group</a>
+              </div>
+            </div>
+          {/each}
         {/if}
       </div>
     </div>
@@ -421,6 +491,8 @@
 
 <style>
   nav {
+    position: relative !important;
+    z-index: 200 !important;
     width: 100% !important;
     height: 70px !important;
     background-color: #fafafa !important;
@@ -470,7 +542,9 @@
     gap: 20px !important;
     transition: 0.3s !important;
   }
-  .user-profile-messages-notifications > div:hover {
+  .notifications:hover,
+  .messages-notifications:hover,
+  .header-current-user-picture:hover {
     transform: scale(1.05) !important;
     cursor: pointer !important;
   }
@@ -580,6 +654,11 @@
     color: #434748 !important;
     font-weight: 600 !important;
     line-height: 1.5 !important;
+  }
+  .notification-meta {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: #6a7173 !important;
   }
   .actions {
     width: 100% !important;
