@@ -146,6 +146,8 @@
         credentials: 'include',
       });
       const data1 = await res.json();
+            let go=`/${type === 'group' ? 'group' : 'messages'}`
+
 
       if (!res.ok) {
         console.error('Failed to load messages:', data1.error || res.statusText);

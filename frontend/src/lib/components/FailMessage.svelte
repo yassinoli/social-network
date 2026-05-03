@@ -1,6 +1,5 @@
 <script>
   // @ts-nocheck
-
   let { failMessage, failMessageState } = $props();
 
   function closeFailMessage() {

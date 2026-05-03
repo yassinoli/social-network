@@ -46,6 +46,7 @@
       {/if}
       <div class="bubble" class:bubble-mine={isMine}>
         <div class="content" class:mine={isMine}>
+      <div>{msg.sender.fn} {msg.sender.ln}</div>
           {msg.content}
         </div>
         <span class="time" class:time-mine={isMine}>{formatTime(msg.created_at)}</span>
