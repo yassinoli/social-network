@@ -161,7 +161,7 @@ func (app *App) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if !helpers.IsRealImage(fileHeader.Filename) {
+		if !helpers.IsRealImage(imageFile) {
 			fmt.Println("INVALID IMAGE CONTENT TYPE:", fileHeader.Filename)
 			w.WriteHeader(http.StatusBadRequest)
 			json.NewEncoder(w).Encode(map[string]string{"error": "Invalid file content. Only image files are allowed"})

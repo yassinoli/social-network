@@ -1,8 +1,8 @@
 package helpers
 
 import (
+	"io"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strings"
 )
@@ -17,29 +17,24 @@ func IsAllowedImageExtension(fileName string) bool {
 	}
 }
 
-// check the file header to ensure it's a valid image, not just based on extension
-func IsRealImage(filePath string) bool {
-	return true
-
-	file, err := os.Open(filePath)
-	if err != nil {
-		return false
-	}
-	defer file.Close()
-
-	// Read first 512 bytes (enough for detection)
+// IsRealImage inspects leading bytes (magic/header) like os.Open(read) would, then rewinds.
+// Caller must pass the opened upload body (e.g. multipart.File), not Filename — that is only a basename.
+func IsRealImage(r io.ReadSeeker) bool {
 	buffer := make([]byte, 512)
-	_, err = file.Read(buffer)
-	if err != nil {
+	n, err := r.Read(buffer)
+	if err != nil && err != io.EOF {
+		_, _ = r.Seek(0, io.SeekStart)
 		return false
 	}
-
-	contentType := http.DetectContentType(buffer)
-
-	switch contentType {
-	case "image/jpeg", "image/png", "image/gif", "image/webp":
-		return true
-	default:
+	if n == 0 {
+		_, _ = r.Seek(0, io.SeekStart)
 		return false
 	}
+	contentType := http.DetectContentType(buffer[:n])
+	ok := contentType == "image/jpeg" || contentType == "image/png" ||
+		contentType == "image/gif" || contentType == "image/webp"
+	if _, seekErr := r.Seek(0, io.SeekStart); seekErr != nil {
+		return false
+	}
+	return ok
 }

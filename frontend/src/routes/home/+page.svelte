@@ -237,6 +237,45 @@
     failMessageState = false;
   }
 
+  /** Aligned with backend helpers.IsAllowedImageExtension + DetectContentType. */
+  const ALLOWED_POST_IMAGE_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+  const MAX_POST_IMAGE_BYTES = 2 * 1024 * 1024;
+
+  /**
+   * @param {File | undefined | null} file
+   */
+  function isAllowedPostImageFile(file) {
+    if (!file) return false;
+    if (ALLOWED_POST_IMAGE_MIME.includes(file.type)) return true;
+    const name = file.name.toLowerCase();
+    return /\.(jpe?g|png|gif|webp)$/.test(name);
+  }
+
+  /**
+   * @param {Event & { currentTarget: HTMLInputElement }} e
+   */
+  function onPostImageSelected(e) {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file) {
+      imageFile = undefined;
+      return;
+    }
+    if (!isAllowedPostImageFile(file)) {
+      showFailMessage('Please select a JPEG, PNG, GIF, or WebP image.');
+      input.value = '';
+      imageFile = undefined;
+      return;
+    }
+    if (file.size > MAX_POST_IMAGE_BYTES) {
+      showFailMessage('Image must be smaller than 2 MB.');
+      input.value = '';
+      imageFile = undefined;
+      return;
+    }
+    imageFile = file;
+  }
+
   /**
    * @type {any[] | null | undefined}
    */
@@ -408,7 +447,7 @@
           <div class="attache-file">
             <label for="choose-file">Image (optionnel)</label>
           </div>
-          <input type="file" id="choose-file" class="choose-file" accept="image/jpeg,image/jpg,image/png,image/gif" on:change={(e) => (imageFile = e.currentTarget.files?.[0])} />
+          <input type="file" id="choose-file" class="choose-file" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" on:change={onPostImageSelected} />
 
           <button class="publish-button" on:click={handlePublish}>publish</button>
         </div>
