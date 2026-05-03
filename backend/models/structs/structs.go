@@ -11,6 +11,7 @@ type User struct {
 	Firstname       string         `json:"ln"`
 	Lastname        string         `json:"fn"`
 	Avatar          sql.NullString `json:"avatar"`
+	LastMessage     string         `json:"last_message"`
 	TimeOfLastMessg time.Time      `json:"time"`
 	LoggedIn        bool           `json:"loggedin"`
 }

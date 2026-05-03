@@ -84,6 +84,30 @@
     return false;
   }
 
+  function updateRecentPrivateContacts(msg) {
+    if (!msg || msg.type !== 'private' || !user_id) return;
+
+    const senderId = String(msg.sender?.id ?? '');
+    const receiverId = String(msg.reciver?.id ?? '');
+    const myId = String(user_id);
+    const otherId = senderId === myId ? receiverId : senderId;
+
+    if (!otherId) return;
+
+    contacts.update((list) => {
+      if (!Array.isArray(list) || list.length === 0) return list;
+
+      const index = list.findIndex((user) => String(user.id) === otherId);
+      if (index === -1) return list;
+
+      const updated = [...list];
+      const [contact] = updated.splice(index, 1);
+      contact.time = msg.created_at;
+      contact.last_message = msg.content || '';
+      return [contact, ...updated];
+    });
+  }
+
   async function fetchNotifications() {
     notificationsLoading = true;
     try {
@@ -272,6 +296,7 @@
         switch (msg.type) {
           case 'private':
             userState.update((s) => ({ ...s, lastMessage: msg }));
+            updateRecentPrivateContacts(msg);
             if (shouldCountMessageNotification(msg)) {
               messageNotificationCount += 1;
             }

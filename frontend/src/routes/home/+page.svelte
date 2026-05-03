@@ -6,6 +6,8 @@
   import redLikes from '$lib/assets/red-likes.svg';
   import defaultAvatar from '$lib/assets/default.jpeg';
   import { browser } from '$app/environment';
+  import { onMount } from 'svelte';
+  import { contacts } from '$lib/js/Messagesfunction.js';
 
   // import comments from '$lib/assets/comments.svg';  // ligne import
 
@@ -238,6 +240,7 @@
    * @type {any[] | null | undefined}
    */
   let users = [];
+  let recentMessagesLoading = false;
 
   async function fetchUsers() {
     try {
@@ -277,6 +280,39 @@
   }
 
   fetchUsers();
+
+  async function fetchRecentMessages() {
+    recentMessagesLoading = true;
+    try {
+      const res = await fetch('http://localhost:8080/api/messages', {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        return;
+      }
+
+      const data = await res.json();
+      contacts.set(data);
+    } catch (error) {
+      console.error('error:', error);
+    } finally {
+      recentMessagesLoading = false;
+    }
+  }
+
+  /**
+   * @param {string | null | undefined} message
+   */
+  function truncateMessage(message) {
+    const text = String(message || '').trim();
+    if (!text) return 'No messages yet';
+    return text.length > 42 ? `${text.slice(0, 41)}...` : text;
+  }
+
+  onMount(() => {
+    fetchRecentMessages();
+  });
 </script>
 
 <main>
@@ -406,42 +442,32 @@
     <div class="messages-container">
       <div class="recent-messages-container">
         <div class="recent-messages-title">recent messages</div>
-        <div class="recent-message-contianer">
-          <div class="sender-profile">
-            <img src={ownerPicture} alt="sender" />
+        {#if recentMessagesLoading && $contacts.length === 0}
+          <div class="recent-message-contianer">
+            <div class="sender-name-and-message">
+              <p>Loading messages...</p>
+            </div>
           </div>
-          <div class="sender-name-and-message">
-            <p>mostafa haydar</p>
-            <p>"sender message"</p>
+        {:else if $contacts.length === 0}
+          <div class="recent-message-contianer">
+            <div class="sender-name-and-message">
+              <p>No recent conversations yet</p>
+              <p>Start chatting with one of your followers.</p>
+            </div>
           </div>
-        </div>
-        <div class="recent-message-contianer">
-          <div class="sender-profile">
-            <img src={ownerPicture} alt="sender" />
-          </div>
-          <div class="sender-name-and-message">
-            <p>mostafa haydar</p>
-            <p>"sender message"</p>
-          </div>
-        </div>
-        <div class="recent-message-contianer">
-          <div class="sender-profile">
-            <img src={ownerPicture} alt="sender" />
-          </div>
-          <div class="sender-name-and-message">
-            <p>mostafa haydar</p>
-            <p>"sender message"</p>
-          </div>
-        </div>
-        <div class="recent-message-contianer">
-          <div class="sender-profile">
-            <img src={ownerPicture} alt="sender" />
-          </div>
-          <div class="sender-name-and-message">
-            <p>mostafa haydar</p>
-            <p>"sender message"</p>
-          </div>
-        </div>
+        {:else}
+          {#each $contacts.slice(0, 4) as recentMessage}
+            <a href={`/messages/${recentMessage.id}`} class="recent-message-contianer">
+              <div class="sender-profile">
+                <img src={recentMessage.avatar?.String ? 'http://localhost:8080/' + recentMessage.avatar.String : defaultAvatar} alt={recentMessage.fn + ' ' + recentMessage.ln} />
+              </div>
+              <div class="sender-name-and-message">
+                <p>{recentMessage.fn} {recentMessage.ln}</p>
+                <p>{truncateMessage(recentMessage.last_message)}</p>
+              </div>
+            </a>
+          {/each}
+        {/if}
         <a href="/messages" class="recent-messages-see-all-button">See all Messages</a>
       </div>
     </div>

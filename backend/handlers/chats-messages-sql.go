@@ -101,6 +101,11 @@ func FollowersAndFollowingSortedbyLastmessagesent(app *App, userId any, ids []st
 		// TODO need To add if user is enligne or not
 		copy := users[ob.id]
 		copy.TimeOfLastMessg = ob.TimeLastmessage
+		lastMessage, err := ExtractLastMessagePreview(app, userId, ob.id)
+		if err != nil {
+			return res, err
+		}
+		copy.LastMessage = lastMessage
 		res = append(res, copy)
 	}
 	h := app.Hub.Clients
@@ -157,6 +162,33 @@ func ExtractTimeOFLastmessage(app *App, UserID any, Followerid string) (time.Tim
 	}
 
 	return timeOfLastMessage, nil
+}
+
+func ExtractLastMessagePreview(app *App, userID any, followerID string) (string, error) {
+	var content sql.NullString
+	err := app.DB.QueryRow(`
+	SELECT content
+	FROM messages
+	WHERE type = 'private'
+	  AND (
+	        (reciever_id = ? AND sender_id = ?)
+	     OR (reciever_id = ? AND sender_id = ?)
+	  )
+	ORDER BY created_at DESC
+	LIMIT 1
+	`, userID, followerID, followerID, userID).Scan(&content)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return "", nil
+		}
+		return "", err
+	}
+
+	if content.Valid {
+		return content.String, nil
+	}
+
+	return "", nil
 }
 
 func SortByRecent(fill []Tstruct) {

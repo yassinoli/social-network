@@ -44,8 +44,7 @@ CREATE TABLE IF NOT EXISTS posts (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (author_id) REFERENCES users(id),
-    FOREIGN KEY (group_id) REFERENCES groups(id)
-    SET NULL
+    FOREIGN KEY (group_id) REFERENCES groups(id) -- SET NULL
 );
 CREATE TABLE IF NOT EXISTS post_recipients (
     id TEXT PRIMARY KEY,
