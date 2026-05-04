@@ -1,6 +1,7 @@
 <script>
+  // @ts-nocheck
+
   import Header from '$lib/components/header.svelte';
-  import ownerPicture from '$lib/assets/images.jpeg';
   import commentsIcon from '$lib/assets/comments.svg';
   import likes from '$lib/assets/likes.svg';
   import redLikes from '$lib/assets/red-likes.svg';
@@ -8,8 +9,6 @@
   import { browser } from '$app/environment';
   import { onMount } from 'svelte';
   import { contacts } from '$lib/js/Messagesfunction.js';
-
-  // import comments from '$lib/assets/comments.svg';  // ligne import
 
   /**
    * @type {string | Blob}
@@ -412,13 +411,13 @@
           <div class="private-overlay">
             <div class="private-content-container">
               <div class="private-header">
-                <h3>Partager avec...</h3>
+                <h3>Share With...</h3>
                 <button class="close-private" on:click={hideFollowerSection}>Close</button>
               </div>
 
               <div class="followers-list-section">
                 {#if followers.length === 0}
-                  <p class="no-followers">Vous n'avez pas encore de followers.</p>
+                  <p class="no-followers">you don't have any followers yet.</p>
                 {:else}
                   {#each followers as follower}
                     <label class="follower-item-selection">
@@ -426,7 +425,6 @@
                         <img class="avatar" src={follower.avatar?.String ? 'http://localhost:8080/' + follower.avatar.String : defaultAvatar} alt={follower.fn + ' ' + follower.ln} />
                         <span class="username">{follower.fn + ' ' + follower.ln}</span>
                       </div>
-
                       <input type="checkbox" value={follower.id} bind:group={selectedFollowers} class="follower-checkbox" />
                     </label>
                   {/each}
@@ -434,8 +432,8 @@
               </div>
 
               <div class="private-footer">
-                <p>{selectedFollowers.length} sélectionné(s)</p>
-                <button class="confirm-button" on:click={handelPrivacy}>Confirmer</button>
+                <p>{selectedFollowers.length} selected</p>
+                <button class="confirm-button" on:click={handelPrivacy}>Confirm</button>
               </div>
             </div>
           </div>
@@ -457,11 +455,11 @@
         <div class="post-container">
           <div class="post-owner-container">
             <div class="owner-picture">
-            {#if post.avatar_path}
-              <img src={`http://localhost:8080/${post.avatar_path}`} alt="post-owner-pic" />
-            {:else}
-              <img src={defaultAvatar} alt="post-owner-pic" />
-            {/if}
+              {#if post.avatar_path}
+                <img src={`http://localhost:8080/${post.avatar_path}`} alt="post-owner-pic" />
+              {:else}
+                <img src={defaultAvatar} alt="post-owner-pic" />
+              {/if}
             </div>
             <div class="owner-name-post-date">
               <p class="owner-name">{post.firstname + ' ' + post.lastname}</p>
@@ -712,8 +710,8 @@
     margin-left: 5px;
   }
   .suggested-persone-picture > img {
-    width: auto;
-    height: 40px;
+    width: 40px;
+    height: auto;
   }
   .suggested-persone-name {
     font-size: 14px;
@@ -790,7 +788,7 @@
     height: 200px;
     min-height: 200px;
     border: none;
-    margin-top: 10px;
+    margin-top: 30px;
     border-radius: 10px;
     background-color: #f1f1f180;
     padding: 10px;
@@ -1010,6 +1008,7 @@
     font-weight: 600;
     padding-left: 10px;
     padding-top: 5px;
+    color: #181c1d;
   }
   .sender-name-and-message > p:nth-child(2) {
     font-size: 14px;
@@ -1253,8 +1252,7 @@
   }
   @media (max-width: 1000px) {
     .state-container {
-      width: 0%;
-      display: none;
+      width: 30%;
     }
     .posts-container {
       width: 70%;
@@ -1265,7 +1263,8 @@
       width: 96%;
     }
     .messages-container {
-      width: 30%;
+      width: 0%;
+      display: none;
     }
     .recent-messages-container {
       width: 100%;
@@ -1275,9 +1274,12 @@
     }
   }
   @media (max-width: 700px) {
+    .body-container {
+      flex-direction: column;
+    }
     .state-container {
-      width: 0%;
-      display: none;
+      width: 96%;
+      margin-left: 2%;
     }
     .posts-container {
       width: 100%;

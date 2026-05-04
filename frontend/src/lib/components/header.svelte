@@ -382,7 +382,7 @@
 </script>
 
 <nav>
-  <div class="website-name">Social Network</div>
+  <a href="/home" class="website-name">Social Network</a>
   <div class="group-links">
     <a href="/home" class="current-link">Home</a>
     <a href="/messages">Messages</a>
