@@ -2,10 +2,11 @@ package handlers
 
 import (
 	"database/sql"
-	"fmt"
 	"log"
-	"os"
 
+	"github.com/golang-migrate/migrate/v4"
+	_ "github.com/golang-migrate/migrate/v4/database/sqlite3"
+	_ "github.com/golang-migrate/migrate/v4/source/file"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -23,34 +24,36 @@ type App struct {
 	Hub      *ClientsHub
 }
 
-// InitDB initializes the database connection and sets up the schema.
+// InitDB initializes DB and runs migrations
 func InitDB() *sql.DB {
-	var err error
-
-	// Initialize the database connection
-	DB, err := sql.Open("sqlite3", "./models/db/data.db")
+	db, err := sql.Open("sqlite3", "./models/db/data.db")
 	if err != nil {
-		log.Fatal("failed to open database: ", err)
+		log.Fatal("failed to open database:", err)
 	}
 
-	// Verify the database connection
-	if err = DB.Ping(); err != nil {
-		log.Fatal("cannot connect to database: ", err)
+	if err = db.Ping(); err != nil {
+		log.Fatal("cannot connect to database:", err)
 	}
 
-	// Read and execute the database schema
-	schemaPath := "./models/db/schema.sql"
-	schema, err := os.ReadFile(schemaPath)
+	runMigrations()
+
+	log.Println("Database initialized successfully")
+	return db
+}
+
+func runMigrations() {
+	m, err := migrate.New(
+		"file://models/db/migrations",
+		"sqlite3://models/db/data.db",
+	)
 	if err != nil {
-		log.Fatalf("failed to read schema file (%s): %v\n", schemaPath, err)
+		log.Fatal("migration init error:", err)
 	}
 
-	_, err = DB.Exec(string(schema))
-	if err != nil {
-		log.Fatalf("Failed to execute schema: %v\n", err)
+	err = m.Up()
+	if err != nil && err != migrate.ErrNoChange {
+		log.Fatal("migration failed:", err)
 	}
 
-	fmt.Printf("Database initialized and schema executed successfully.\n")
-
-	return DB
+	log.Println("Migrations applied successfully")
 }
