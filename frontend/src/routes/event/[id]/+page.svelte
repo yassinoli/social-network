@@ -138,11 +138,10 @@
 <style>
   .page {
     padding: 1.5rem;
-    background: #f4f5f7; /* soft grey background */
+    background: #f4f5f7;
     min-height: 100vh;
   }
 
-  /* Card */
   .event-card {
     border: 1px solid #e4e6eb;
     padding: 1.5rem;
@@ -150,7 +149,6 @@
     border-radius: 16px;
     background: linear-gradient(145deg, #ffffff, #f1f1f1);
 
-    /* layered shadow for depth */
     box-shadow:
       0 4px 6px rgba(0, 0, 0, 0.04),
       0 10px 20px rgba(0, 0, 0, 0.06);
@@ -158,25 +156,22 @@
     transition: all 0.25s ease;
   }
 
-  /* Title */
   section h1 {
     margin: 0 0 0.75rem 0;
-    color: #1f2937; /* dark grey */
+    color: #1f2937;
     font-size: 1.5rem;
   }
 
-  /* Text */
   section p {
     margin: 0.3rem 0;
-    color: #4b5563; /* medium grey */
+    color: #4b5563;
   }
 
   section p strong {
     font-weight: 600;
-    color: #6b7280; /* lighter label tone */
+    color: #6b7280;
   }
 
-  /* Actions */
   .actions {
     margin-top: 1.25rem;
     display: flex;
@@ -184,7 +179,6 @@
     flex-wrap: wrap;
   }
 
-  /* Buttons */
   button {
     padding: 0.55rem 1.1rem;
     cursor: pointer;
@@ -198,7 +192,6 @@
     transition: all 0.2s ease;
   }
 
-  /* Active state */
   button.active {
     background: linear-gradient(145deg, #d1d5db, #9ca3af);
     border-color: #6b7280;
@@ -206,7 +199,6 @@
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
   }
 
-  /* Error */
   .error {
     color: #7f1d1d;
     background: #fef2f2;
@@ -215,7 +207,6 @@
     border-radius: 12px;
   }
 
-  /* Sections spacing */
   section {
     margin-bottom: 1rem;
   }

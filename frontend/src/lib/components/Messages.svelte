@@ -1,4 +1,3 @@
-<!-- Messages.svelte -->
 <script>
   import { formatTime } from '$lib/js/Messagesfunction';
   import defaultPic from '$lib/assets/default.jpeg';

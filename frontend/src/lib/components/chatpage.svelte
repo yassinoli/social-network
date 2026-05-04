@@ -1,4 +1,3 @@
-<!-- ChatPage.svelte — reusable for both /messages/[id] and /group/[id] -->
 <script>
   import { browser } from '$app/environment';
   import { tick, onDestroy, onMount } from 'svelte';
@@ -146,8 +145,7 @@
         credentials: 'include',
       });
       const data1 = await res.json();
-            let go=`/${type === 'group' ? 'group' : 'messages'}`
-
+      let go = `/${type === 'group' ? 'group' : 'messages'}`;
 
       if (!res.ok) {
         console.error('Failed to load messages:', data1.error || res.statusText);
@@ -213,10 +211,7 @@
       sender: {
         id: MyId,
       },
-      /*  sender_fn
-      sender_ln */
-
-      type, // 'private' or 'group' — backend uses this to route correctly
+      type,
     };
 
     message = '';

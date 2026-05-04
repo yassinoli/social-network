@@ -10,7 +10,7 @@
 {#if failMessageState}
   <div class="fail-message">
     <p>{failMessage}</p>
-    <button on:click={closeFailMessage} class="close-fail-message">
+    <button onclick={closeFailMessage} class="close-fail-message">
       <p>Close</p>
     </button>
   </div>

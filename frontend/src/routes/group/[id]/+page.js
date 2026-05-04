@@ -7,7 +7,6 @@ export async function load({ fetch, params }) {
 
     if (!res.ok) {
       error(res.status, { message: 'Failed to fetch group data' });
-      //throw new Error("Failed to fetch group data", { cause: res.status });
     }
 
     const grp = await res.json();
@@ -16,10 +15,6 @@ export async function load({ fetch, params }) {
     }
     return { grp };
   } catch (err) {
-    throw err; // Let the error propagate to the +error.svelte page
-    // return {
-    //     grp: { isMember: false },
-    //     error: err instanceof Error ? err.message : 'Unknown error'
-    // };
+    throw err; 
   }
 }

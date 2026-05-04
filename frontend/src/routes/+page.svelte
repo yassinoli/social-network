@@ -1,6 +1,7 @@
 <script>
   import { goto } from '$app/navigation';
 
+  // just random default values for easier testing
   let email = 'mr.haydar.mostafa@gmail.com';
   let password = '12345678A';
   let error = { email: '', password: '' };
@@ -10,7 +11,6 @@
 
     let hasError = false;
 
-    // Email regex
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!email.trim()) {
@@ -94,7 +94,6 @@
 </main>
 
 <style>
-  /* Reset */
   * {
     box-sizing: border-box;
     margin: 0;
@@ -102,7 +101,6 @@
     font-family: 'Inter', sans-serif;
   }
 
-  /* Page background */
   main {
     height: 100vh;
     display: flex;
@@ -111,7 +109,6 @@
     background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 40%, #f1f5f9 100%);
   }
 
-  /* Card container */
   #container {
     width: 100%;
     max-width: 420px;
@@ -122,7 +119,6 @@
     text-align: center;
   }
 
-  /* Icon circle */
   #container > div:first-child {
     width: 60px;
     height: 60px;
@@ -140,7 +136,6 @@
     color: #4f46e5;
   }
 
-  /* Titles */
   h1 {
     font-size: 22px;
     font-weight: 700;
@@ -154,7 +149,6 @@
     font-weight: 400;
   }
 
-  /* Form */
   form {
     text-align: left;
   }
@@ -163,7 +157,6 @@
     margin-bottom: 16px;
   }
 
-  /* Labels */
   label {
     display: block;
     font-size: 13px;
@@ -171,7 +164,6 @@
     color: #111827;
   }
 
-  /* Inputs */
   input {
     width: 100%;
     padding: 10px 12px;
@@ -189,7 +181,6 @@
     box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
   }
 
-  /* Button */
   button {
     width: 100%;
     margin-top: 10px;
@@ -207,7 +198,6 @@
     background: #020617;
   }
 
-  /* Bottom text */
   p {
     margin-top: 18px;
     font-size: 14px;
@@ -224,7 +214,7 @@
     text-decoration: underline;
   }
   .error {
-    color: #ef4444; /* red */
+    color: #ef4444;
     font-size: 12px;
     margin-top: 4px;
     font-weight: 500;

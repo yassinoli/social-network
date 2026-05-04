@@ -6,7 +6,6 @@
   import { writable } from 'svelte/store';
   import Header from '$lib/components/header.svelte';
   import defaultPicture from '$lib/assets/default.jpeg';
-  // import comments from '$lib/assets/comments.svg';  // ligne import
   let now = Date.now();
   /**
    * @type {number | undefined}
@@ -22,14 +21,11 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        //Notification for error
-        //data.error is the error message sent by the backend
-        //in this case it will be "server" you should handle it in the frontend to show a user-friendly message example "something went wrong please try again later"
         throw new Error(data.error || 'Failed to fetch contacts');
       }
       contacts.set(data);
       interval = setInterval(() => {
-        now = Date.now(); // 🔥 triggers update for ALL users
+        now = Date.now();
       }, 60000);
     } catch (err) {}
   });

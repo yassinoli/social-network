@@ -13,7 +13,6 @@
   /**
    * @type {string | Blob}
    */
-  // Ajoute ceci dans ton bloc <script>
   let selectedFollowers = [];
   let followers = [];
   let privacy;
@@ -59,15 +58,12 @@
       if (!res.ok) {
         try {
           errBody = await res.json();
-        } catch {
-          /* ignore non-JSON error bodies */
-        }
+        } catch {}
         console.warn('Posts fetch failed:', errBody?.error ?? res.statusText);
         return;
       }
       const homeData = await res.json();
       posts = homeData.posts;
-      console.log('posts:', posts);
       comments = homeData.comments || {};
       likecount = homeData.reactionStats || {};
       followers = homeData.followers || [];
@@ -120,7 +116,6 @@
   async function handelComment() {
     const formData = new FormData();
     formData.append('comment', comment);
-    // @ts-ignore
     formData.append('postId', postId);
     if (commentImageFile) {
       formData.append('choose-file', commentImageFile);
@@ -142,13 +137,13 @@
     let data = await res.json();
     showSuccessMessage('Comment added successfully');
   }
+
   /**
    * @param {any} id
    */
   async function handelLikes(id) {
     postId = id;
     const params = new URLSearchParams();
-    // @ts-ignore
     params.append('postId', postId);
     const res = await fetch(`http://localhost:8080/api/like-post`, {
       method: 'POST',
@@ -291,9 +286,7 @@
         let errBody = null;
         try {
           errBody = await res.json();
-        } catch {
-          /* ignore */
-        }
+        } catch {}
         console.warn('Users fetch failed:', errBody?.error ?? res.statusText);
         return;
       }
@@ -549,8 +542,6 @@
 </main>
 
 <style>
-  /* ===== all your existing styles stay exactly as-is ===== */
-
   * {
     margin: 0;
     padding: 0;
@@ -611,7 +602,7 @@
     width: 20px;
     height: 20px;
     cursor: pointer;
-    accent-color: #181c1d; /* Couleur de la coche */
+    accent-color: #181c1d;
   }
 
   .no-followers {
@@ -645,7 +636,6 @@
     border: none;
     background-color: transparent;
     cursor: pointer;
-    /* font-weight: 600; */
     font-size: 16px;
   }
 
@@ -1041,7 +1031,6 @@
     text-align: center;
   }
 
-  /* ===== Comments Modal ===== */
   .comments-body {
     width: 100%;
     height: 100vh;
@@ -1166,18 +1155,18 @@
   .private-overlay {
     width: 100%;
     height: 100vh;
-    background-color: rgba(0, 0, 0, 0.4); /* Dark dim background */
+    background-color: rgba(0, 0, 0, 0.4);
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 150; /* Higher than header and other content */
+    z-index: 150;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
   .private-content-container {
-    width: 40%; /* Adjust width for followers list */
+    width: 40%;
     height: 60%;
     background-color: #ffffff;
     border-radius: 20px;
@@ -1217,10 +1206,9 @@
 
   .followers-list-section {
     flex: 1;
-    overflow-y: auto; /* Scroll if list is long */
+    overflow-y: auto;
   }
 
-  /* Responsive adjustment for mobile */
   @media (max-width: 700px) {
     .private-content-container {
       width: 90%;
@@ -1228,7 +1216,6 @@
     }
   }
 
-  /* ===== Responsive (your original breakpoints) ===== */
   @media (max-width: 1300px) {
     .state-container {
       width: 25%;
