@@ -8,21 +8,10 @@ import (
 	"net/http"
 	"strings"
 
+	"social-network/models/structs"
+
 	"github.com/google/uuid"
 )
-
-type EventResponse struct {
-	ID              string `json:"id"`
-	GroupID         string `json:"groupId"`
-	Title           string `json:"title"`
-	Description     string `json:"description"`
-	Date            string `json:"date"`
-	CreatedBy       string `json:"createdBy"`
-	CreatedAt       string `json:"createdAt"`
-	GoingCount      int    `json:"goingCount"`
-	NotGoingCount   int    `json:"notGoingCount"`
-	CurrentResponse string `json:"currentResponse"`
-}
 
 func (app *App) CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -137,9 +126,9 @@ func (app *App) GetGroupEventsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	events := []EventResponse{}
+	events := []structs.EventResponse{}
 	for rows.Next() {
-		var event EventResponse
+		var event structs.EventResponse
 		if err := rows.Scan(
 			&event.ID,
 			&event.GroupID,
@@ -229,8 +218,8 @@ func (app *App) updateEventResponse(w http.ResponseWriter, r *http.Request, resp
 	_ = json.NewEncoder(w).Encode(event)
 }
 
-func (app *App) getEventByID(eventID string, userID string) (EventResponse, error) {
-	var event EventResponse
+func (app *App) getEventByID(eventID string, userID string) (structs.EventResponse, error) {
+	var event structs.EventResponse
 	err := app.DB.QueryRow(`
 		SELECT id, group_id, title, COALESCE(description, ''), event_date, created_by, created_at
 		FROM events
@@ -252,7 +241,7 @@ func (app *App) getEventByID(eventID string, userID string) (EventResponse, erro
 	return event, err
 }
 
-func (app *App) fillEventCounts(event *EventResponse, userID string) error {
+func (app *App) fillEventCounts(event *structs.EventResponse, userID string) error {
 	return app.DB.QueryRow(`
 		SELECT
 			COALESCE(SUM(CASE WHEN response = 'going' THEN 1 ELSE 0 END), 0) AS going_count,

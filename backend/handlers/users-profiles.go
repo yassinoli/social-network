@@ -7,76 +7,26 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+
+	"social-network/helpers"
+	"social-network/models/structs"
 )
 
-type profileStats struct {
-	Posts     int `json:"posts"`
-	Followers int `json:"followers"`
-	Following int `json:"following"`
-}
-
-type profileResponse struct {
-	ID                   string       `json:"id"`
-	FirstName            string       `json:"first_name"`
-	LastName             string       `json:"last_name"`
-	Email                string       `json:"email"`
-	DateOfBirth          string       `json:"date_of_birth"`
-	AvatarPath           string       `json:"avatar_path"`
-	Nickname             string       `json:"nickname"`
-	AboutMe              string       `json:"about_me"`
-	IsPrivate            bool         `json:"is_private"`
-	IsMe                 bool         `json:"is_me"`
-	IsFollowing          bool         `json:"is_following"`
-	FollowRequestPending bool         `json:"follow_request_pending"`
-	CanViewPosts         bool         `json:"can_view_posts"`
-	CanViewFollowers     bool         `json:"can_view_followers"`
-	CanViewFollowing     bool         `json:"can_view_following"`
-	Stats                profileStats `json:"stats"`
-}
-
-type profileUser struct {
-	ID          string
-	FirstName   string
-	LastName    string
-	Email       string
-	DateOfBirth string
-	AvatarPath  sql.NullString
-	Nickname    sql.NullString
-	AboutMe     sql.NullString
-	IsPrivate   bool
-}
-
-type profileListUser struct {
-	ID         string `json:"id"`
-	FirstName  string `json:"first_name"`
-	LastName   string `json:"last_name"`
-	Nickname   string `json:"nickname"`
-	AvatarPath string `json:"avatar_path"`
-}
-
-type profilePost struct {
-	ID        string `json:"id"`
-	Content   string `json:"content"`
-	ImagePath string `json:"image_path"`
-	Privacy   string `json:"privacy"`
-	CreatedAt string `json:"created_at"`
-}
-
-func (app *App) GetAllUsers(r *http.Request) ([]profileListUser, error) {
+func (app *App) GetAllUsers(r *http.Request) ([]structs.ProfileListUser, error) {
 	rows, err := app.DB.Query("SELECT id, first_name, last_name, COALESCE(nickname, ''), COALESCE(avatar_path, '') FROM users WHERE id != ?", r.Context().Value(idG))
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	users := make([]profileListUser, 0)
+	users := make([]structs.ProfileListUser, 0)
 	for rows.Next() {
-		var user profileListUser
+		var user structs.ProfileListUser
 		if err := rows.Scan(&user.ID, &user.FirstName, &user.LastName, &user.Nickname, &user.AvatarPath); err != nil {
 			return nil, err
 		}
 
-		user.AvatarPath = publicAssetPath(nullableString(user.AvatarPath))
+		user.AvatarPath = helpers.PublicAssetPath(helpers.NullableString(user.AvatarPath))
 		users = append(users, user)
 	}
 
@@ -111,9 +61,9 @@ func (app *App) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	targetUserID := profilePathUserID(r)
+	targetUserID := helpers.ProfilePathUserID(r)
 	if targetUserID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
 		return
 	}
 
@@ -121,44 +71,44 @@ func (app *App) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	user, err := app.getProfileUser(targetUserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
+			helpers.WriteJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
 			return
 		}
 
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Database error"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Database error"})
 		return
 	}
 
 	stats, err := app.getProfileStats(targetUserID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load profile stats"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load profile stats"})
 		return
 	}
 
 	isMe := viewerID != "" && viewerID == targetUserID
 	isFollowing, err := app.isFollowing(viewerID, targetUserID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to resolve follow state"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to resolve follow state"})
 		return
 	}
 
 	followRequestPending, err := app.hasPendingFollowRequest(viewerID, targetUserID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to resolve follow requests"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to resolve follow requests"})
 		return
 	}
 
 	canViewRestrictedData := isMe || !user.IsPrivate || isFollowing
 
-	response := profileResponse{
+	response := structs.ProfileResponse{
 		ID:                   user.ID,
 		FirstName:            user.FirstName,
 		LastName:             user.LastName,
 		Email:                "",
 		DateOfBirth:          "",
-		AvatarPath:           publicAssetPath(user.AvatarPath),
-		Nickname:             nullStringValue(user.Nickname),
-		AboutMe:              nullStringValue(user.AboutMe),
+		AvatarPath:           helpers.PublicAssetPath(user.AvatarPath),
+		Nickname:             helpers.NullStringValue(user.Nickname),
+		AboutMe:              helpers.NullStringValue(user.AboutMe),
 		IsPrivate:            user.IsPrivate,
 		IsMe:                 isMe,
 		IsFollowing:          isFollowing,
@@ -171,10 +121,10 @@ func (app *App) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 
 	if isMe {
 		response.Email = user.Email
-		response.DateOfBirth = formatDateOnly(user.DateOfBirth)
+		response.DateOfBirth = helpers.FormatDateOnly(user.DateOfBirth)
 	}
 
-	writeJSON(w, http.StatusOK, response)
+	helpers.WriteJSON(w, http.StatusOK, response)
 }
 
 func (app *App) ToggleProfilePublicHandler(w http.ResponseWriter, r *http.Request) {
@@ -189,9 +139,9 @@ func (app *App) ToggleProfilePublicHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	targetUserID := profilePathUserID(r)
+	targetUserID := helpers.ProfilePathUserID(r)
 	if targetUserID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
 		return
 	}
 
@@ -201,34 +151,34 @@ func (app *App) ToggleProfilePublicHandler(w http.ResponseWriter, r *http.Reques
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Invalid request body"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "Invalid request body"})
 		return
 	}
 
 	req.ViewerID = strings.TrimSpace(req.ViewerID)
 	if req.ViewerID == "" || req.ViewerID != targetUserID {
-		writeJSON(w, http.StatusForbidden, map[string]string{"message": "You can only update your own profile"})
+		helpers.WriteJSON(w, http.StatusForbidden, map[string]string{"message": "You can only update your own profile"})
 		return
 	}
 
 	result, err := app.DB.Exec("UPDATE users SET is_private = ? WHERE id = ?", req.IsPrivate, targetUserID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Database error"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Database error"})
 		return
 	}
 
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to update profile privacy"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to update profile privacy"})
 		return
 	}
 
 	if rowsAffected == 0 {
-		writeJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
+		helpers.WriteJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{
 		"message":    "Profile privacy updated",
 		"is_private": req.IsPrivate,
 	})
@@ -246,9 +196,9 @@ func (app *App) GetPostsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	targetUserID := profilePathUserID(r)
+	targetUserID := helpers.ProfilePathUserID(r)
 	if targetUserID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
 		return
 	}
 
@@ -256,16 +206,16 @@ func (app *App) GetPostsHandler(w http.ResponseWriter, r *http.Request) {
 	allowed, err := app.canViewerSeeProfile(viewerID, targetUserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
+			helpers.WriteJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
 			return
 		}
 
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to resolve profile visibility"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to resolve profile visibility"})
 		return
 	}
 
 	if !allowed {
-		writeJSON(w, http.StatusForbidden, map[string]string{"message": "This profile is private"})
+		helpers.WriteJSON(w, http.StatusForbidden, map[string]string{"message": "This profile is private"})
 		return
 	}
 
@@ -282,29 +232,29 @@ func (app *App) GetPostsHandler(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := app.DB.Query(query, args...)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load posts"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load posts"})
 		return
 	}
 	defer rows.Close()
 
-	posts := make([]profilePost, 0)
+	posts := make([]structs.ProfilePost, 0)
 	for rows.Next() {
-		var post profilePost
+		var post structs.ProfilePost
 		if err := rows.Scan(&post.ID, &post.Content, &post.ImagePath, &post.Privacy, &post.CreatedAt); err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse posts"})
+			helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse posts"})
 			return
 		}
 
-		post.ImagePath = publicAssetPath(nullableString(post.ImagePath))
+		post.ImagePath = helpers.PublicAssetPath(helpers.NullableString(post.ImagePath))
 		posts = append(posts, post)
 	}
 
 	if err := rows.Err(); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read posts"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read posts"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, posts)
+	helpers.WriteJSON(w, http.StatusOK, posts)
 }
 
 func (app *App) getProfileConnections(w http.ResponseWriter, r *http.Request, mode string) {
@@ -319,9 +269,9 @@ func (app *App) getProfileConnections(w http.ResponseWriter, r *http.Request, mo
 		return
 	}
 
-	targetUserID := profilePathUserID(r)
+	targetUserID := helpers.ProfilePathUserID(r)
 	if targetUserID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
 		return
 	}
 
@@ -329,16 +279,16 @@ func (app *App) getProfileConnections(w http.ResponseWriter, r *http.Request, mo
 	allowed, err := app.canViewerSeeProfile(viewerID, targetUserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
+			helpers.WriteJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
 			return
 		}
 
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to resolve profile visibility"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to resolve profile visibility"})
 		return
 	}
 
 	if !allowed {
-		writeJSON(w, http.StatusForbidden, map[string]string{"message": "This profile is private"})
+		helpers.WriteJSON(w, http.StatusForbidden, map[string]string{"message": "This profile is private"})
 		return
 	}
 
@@ -359,51 +309,33 @@ func (app *App) getProfileConnections(w http.ResponseWriter, r *http.Request, mo
 
 	rows, err := app.DB.Query(fmt.Sprintf(query, joinColumn, whereColumn), targetUserID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load users"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load users"})
 		return
 	}
 	defer rows.Close()
 
-	users := make([]profileListUser, 0)
+	users := make([]structs.ProfileListUser, 0)
 	for rows.Next() {
-		var user profileListUser
+		var user structs.ProfileListUser
 		if err := rows.Scan(&user.ID, &user.FirstName, &user.LastName, &user.Nickname, &user.AvatarPath); err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse users"})
+			helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse users"})
 			return
 		}
 
-		user.AvatarPath = publicAssetPath(nullableString(user.AvatarPath))
+		user.AvatarPath = helpers.PublicAssetPath(helpers.NullableString(user.AvatarPath))
 		users = append(users, user)
 	}
 
 	if err := rows.Err(); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read users"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read users"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, users)
+	helpers.WriteJSON(w, http.StatusOK, users)
 }
 
-func profilePathUserID(r *http.Request) string {
-	if id := strings.TrimSpace(r.PathValue("id")); id != "" {
-		return id
-	}
-
-	if id := strings.TrimSpace(r.PathValue("user_id")); id != "" {
-		return id
-	}
-
-	path := strings.Trim(r.URL.Path, "/")
-	parts := strings.Split(path, "/")
-	if len(parts) >= 3 {
-		return strings.TrimSpace(parts[2])
-	}
-
-	return ""
-}
-
-func (app *App) getProfileUser(userID string) (profileUser, error) {
-	var user profileUser
+func (app *App) getProfileUser(userID string) (structs.ProfileUser, error) {
+	var user structs.ProfileUser
 	err := app.DB.QueryRow(`
 		SELECT id, first_name, last_name, email, date_of_birth, avatar_path, nickname, about_me, is_private
 		FROM users
@@ -422,8 +354,8 @@ func (app *App) getProfileUser(userID string) (profileUser, error) {
 	return user, err
 }
 
-func (app *App) getProfileStats(userID string) (profileStats, error) {
-	var stats profileStats
+func (app *App) getProfileStats(userID string) (structs.ProfileStats, error) {
+	var stats structs.ProfileStats
 	err := app.DB.QueryRow(`
 		SELECT
 			(SELECT COUNT(*) FROM posts WHERE author_id = ?),
@@ -476,36 +408,4 @@ func (app *App) canViewerSeeProfile(viewerID, targetUserID string) (bool, error)
 	}
 
 	return app.isFollowing(viewerID, targetUserID)
-}
-
-func formatDateOnly(value string) string {
-	if len(value) >= 10 {
-		return value[:10]
-	}
-	return value
-}
-
-func nullStringValue(value sql.NullString) string {
-	if !value.Valid {
-		return ""
-	}
-	return value.String
-}
-
-func publicAssetPath(path sql.NullString) string {
-	if !path.Valid {
-		return ""
-	}
-
-	value := strings.TrimSpace(path.String)
-	if value == "" {
-		return ""
-	}
-
-	value = strings.TrimPrefix(value, "./")
-	if !strings.HasPrefix(value, "/") {
-		value = "/" + value
-	}
-
-	return value
 }

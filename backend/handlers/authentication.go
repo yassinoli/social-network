@@ -5,17 +5,32 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
+	"social-network/helpers"
+
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
+)
+
+type ContextKey string
+
+const (
+	idG                ContextKey = "id"
+	emailG             ContextKey = "email"
+	firstNameG         ContextKey = "firstName"
+	lastNameG          ContextKey = "lastName"
+	dateOfBirthG       ContextKey = "dateOfBirth"
+	avatarpathG        ContextKey = "avatarpath"
+	nicknameG          ContextKey = "nickname"
+	aboutMeG           ContextKey = "aboutMe"
+	isPrivateG         ContextKey = "isPrivate"
+	sessionTokenG      ContextKey = "sessionToken"
+	sessionExpirationG ContextKey = "sessionExpiration"
 )
 
 func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
@@ -37,7 +52,7 @@ func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 	var req loginRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Invalid request body"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "Invalid request body"})
 		return
 	}
 
@@ -45,7 +60,7 @@ func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	req.Password = strings.TrimSpace(req.Password)
 
 	if req.Email == "" || req.Password == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Email and password are required"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "Email and password are required"})
 		return
 	}
 
@@ -62,15 +77,15 @@ func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	err := app.DB.QueryRow("SELECT id,email,first_name,last_name,date_of_birth,avatar_path,nickname,about_me,is_private, password_hash FROM users WHERE email = ?", req.Email).Scan(&id_db, &email_db, &firstName_db, &lastName_db, &dateOfBirth_db, &avatarPath_db, &nickname_db, &aboutMe_db, &isPrivate_db, &passwordHash)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Invalid email or password"})
+			helpers.WriteJSON(w, http.StatusUnauthorized, map[string]string{"message": "Invalid email or password"})
 			return
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Database error"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Database error"})
 		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(req.Password)); err != nil {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Invalid email or password"})
+		helpers.WriteJSON(w, http.StatusUnauthorized, map[string]string{"message": "Invalid email or password"})
 		return
 	}
 
@@ -80,7 +95,7 @@ func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 	_, err = app.DB.Exec("UPDATE users SET session_token = ?, session_expiration = ? WHERE id = ?", sessionToken, sessionExpiration, id_db)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to create session"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to create session"})
 		return
 	}
 
@@ -88,14 +103,14 @@ func (app *App) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		Name:     "session_token",
 		Value:    sessionToken,
 		Path:     "/",
-		Expires:  time.Now().Add(24 * time.Hour), // expires in 1 day
-		HttpOnly: true,                           // not accessible via JS
-		Secure:   false,                          // set true if using HTTPS
+		Expires:  time.Now().Add(24 * time.Hour),
+		HttpOnly: true,
+		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
 	}
 
 	http.SetCookie(w, cookie)
-	writeJSON(w, http.StatusOK, map[string]string{
+	helpers.WriteJSON(w, http.StatusOK, map[string]string{
 		"id":            id_db,
 		"email":         email_db,
 		"first_name":    firstName_db,
@@ -138,7 +153,7 @@ func (app *App) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	contentType := r.Header.Get("Content-Type")
 	if strings.Contains(contentType, "multipart/form-data") {
 		if err := r.ParseMultipartForm(10 << 20); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Invalid multipart form data"})
+			helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "Invalid multipart form data"})
 			return
 		}
 
@@ -156,16 +171,16 @@ func (app *App) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		if err == nil {
 			defer file.Close()
 
-			avatarFilePath, err = saveUploadedAvatar(file, header.Filename)
+			avatarFilePath, err = helpers.SaveUploadedAvatar(file, header.Filename)
 			if err != nil {
-				writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to save avatar"})
+				helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to save avatar"})
 				return
 			}
 			req.AvatarName = avatarFilePath
 		}
 	} else {
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Invalid request body"})
+			helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "Invalid request body"})
 			return
 		}
 	}
@@ -228,21 +243,21 @@ func (app *App) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 
 	// If errors exist -> return them
 	if len(errors) > 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]any{
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]any{
 			"errors": errors,
 		})
 		return
 	}
 
-	userID, err := newID()
+	userID, err := helpers.NewID()
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to create user"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to create user"})
 		return
 	}
 
-	passwordHash, err := hashPassword(req.Password)
+	passwordHash, err := helpers.HashPassword(req.Password)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to secure password"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to secure password"})
 		return
 	}
 
@@ -250,26 +265,26 @@ func (app *App) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		INSERT INTO users (
 			id, email, password_hash, first_name, last_name, date_of_birth, avatar_path, nickname, about_me
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, userID, req.Email, passwordHash, req.FirstName, req.LastName, req.DateOfBirth, nullableString(req.AvatarName), nullableString(req.Nickname), nullableString(req.AboutMe))
+	`, userID, req.Email, passwordHash, req.FirstName, req.LastName, req.DateOfBirth, helpers.NullableString(req.AvatarName), helpers.NullableString(req.Nickname), helpers.NullableString(req.AboutMe))
 	if err != nil {
 		if strings.Contains(err.Error(), "users.email") {
-			writeJSON(w, http.StatusConflict, map[string]any{
+			helpers.WriteJSON(w, http.StatusConflict, map[string]any{
 				"errors": map[string]string{"email": "An account with this email already exists"},
 			})
 			return
 		}
 		if strings.Contains(err.Error(), "users.nickname") {
-			writeJSON(w, http.StatusConflict, map[string]any{
+			helpers.WriteJSON(w, http.StatusConflict, map[string]any{
 				"errors": map[string]string{"nickname": "This nickname is already taken"},
 			})
 			return
 		}
 
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to register user"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to register user"})
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, map[string]string{
+	helpers.WriteJSON(w, http.StatusCreated, map[string]string{
 		"message": "User registered successfully",
 	})
 }
@@ -291,20 +306,19 @@ func (app *App) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("session_token")
 	if err != nil {
 		if err == http.ErrNoCookie {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
+			helpers.WriteJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
 			return
 		}
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Bad request"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "Bad request"})
 		return
 	}
 
 	sessionToken := cookie.Value
 	fmt.Println("Logging out session token:", sessionToken)
-	// Clear session token in database
 	_, err = app.DB.Exec("UPDATE users SET session_token = NULL, session_expiration = NULL WHERE session_token = ?", sessionToken)
 	if err != nil {
 		fmt.Println("im here")
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to logout"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to logout"})
 		return
 	}
 
@@ -320,87 +334,13 @@ func (app *App) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 
 	http.SetCookie(w, clearedCookie)
 
-	writeJSON(w, http.StatusOK, map[string]string{
-		"message": "Logout successful",
-	})
-	writeJSON(w, http.StatusOK, map[string]string{
+	helpers.WriteJSON(w, http.StatusOK, map[string]string{
 		"message": "Logout successful",
 	})
 }
 
-func writeJSON(w http.ResponseWriter, status int, payload any) {
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(payload)
-}
-
-func newID() (string, error) {
-	return uuid.NewString(), nil
-}
-
-func hashPassword(password string) (string, error) {
-	bytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	return string(bytes), err
-}
-
-func saveUploadedAvatar(file io.Reader, originalName string) (string, error) {
-	uploadDir := "./uploads/avatars"
-	if err := os.MkdirAll(uploadDir, 0o755); err != nil {
-		return "", err
-	}
-
-	extension := strings.ToLower(filepath.Ext(originalName))
-	filenameID, err := newID()
-	if err != nil {
-		return "", err
-	}
-
-	filename := filenameID + extension
-	path := filepath.Join(uploadDir, filename)
-
-	dst, err := os.Create(path)
-	if err != nil {
-		return "", err
-	}
-	defer dst.Close()
-
-	if _, err := io.Copy(dst, file); err != nil {
-		return "", err
-	}
-
-	return path, nil
-}
-
-func nullableString(value string) sql.NullString {
-	if strings.TrimSpace(value) == "" {
-		return sql.NullString{}
-	}
-
-	return sql.NullString{
-		String: value,
-		Valid:  true,
-	}
-}
-
-type ContextKey string
-
-const (
-	idG                ContextKey = "id"
-	emailG             ContextKey = "email"
-	firstNameG         ContextKey = "firstName"
-	lastNameG          ContextKey = "lastName"
-	dateOfBirthG       ContextKey = "dateOfBirth"
-	avatarpathG        ContextKey = "avatarpath"
-	nicknameG          ContextKey = "nickname"
-	aboutMeG           ContextKey = "aboutMe"
-	isPrivateG         ContextKey = "isPrivate"
-	sessionTokenG      ContextKey = "sessionToken"
-	sessionExpirationG ContextKey = "sessionExpiration"
-)
-
-// new middleware to check if user is authenticated based on session token cookie
 func (app *App) AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// if the request is for login or register, skip authentication
 		if r.URL.Path == "/api/login" || r.URL.Path == "/api/register" {
 			next.ServeHTTP(w, r)
 			return
@@ -408,15 +348,13 @@ func (app *App) AuthMiddleware(next http.Handler) http.Handler {
 
 		// check for session token cookie
 		cookie, err := r.Cookie("session_token")
-		fmt.Println(cookie)
-		fmt.Println(err)
 		if err != nil {
 			if err == http.ErrNoCookie {
 				fmt.Println("No session token cookie found")
-				writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
+				helpers.WriteJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
 				return
 			}
-			writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Bad request"})
+			helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "Bad request"})
 			return
 		}
 		sessionToken := cookie.Value
@@ -437,21 +375,17 @@ func (app *App) AuthMiddleware(next http.Handler) http.Handler {
 		if err != nil {
 			if err == sql.ErrNoRows {
 				fmt.Println("Invalid session token:", sessionToken)
-				writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
+				helpers.WriteJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
 				return
 			}
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Database error"})
+			helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Database error"})
 			return
 		}
 
 		if time.Now().After(tmp.sessionExpiration) {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Session expired"})
+			helpers.WriteJSON(w, http.StatusUnauthorized, map[string]string{"message": "Session expired"})
 			return
 		}
-
-		// Add user ID to context for use in handlers
-
-		// Add value to context
 
 		ctx := context.WithValue(r.Context(), idG, tmp.id)
 		r = r.WithContext(ctx)

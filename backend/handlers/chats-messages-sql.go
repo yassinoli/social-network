@@ -16,11 +16,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type Tstruct struct {
-	id              string
-	TimeLastmessage time.Time
-}
-
 func ExtractUserFolowingAndFollowers(app *App, userId string) (map[string]*structs.User, error) {
 	users := make(map[string]*structs.User, 0)
 
@@ -74,7 +69,7 @@ func ExtractUserFolowingAndFollowers(app *App, userId string) (map[string]*struc
 }
 
 func FollowersAndFollowingSortedbyLastmessagesent(app *App, userId any, ids []string, users map[string]*structs.User) ([]*structs.User, error) {
-	var fill []Tstruct
+	var fill []structs.Tstruct
 	var res []*structs.User
 	for _, id := range ids {
 
@@ -88,8 +83,8 @@ func FollowersAndFollowingSortedbyLastmessagesent(app *App, userId any, ids []st
 			return res, err
 		}
 
-		v := Tstruct{
-			id:              id,
+		v := structs.Tstruct{
+			Id:              id,
 			TimeLastmessage: t,
 		}
 		fill = append(fill, v)
@@ -99,9 +94,9 @@ func FollowersAndFollowingSortedbyLastmessagesent(app *App, userId any, ids []st
 	SortByRecent(fill)
 	for _, ob := range fill {
 		// TODO need To add if user is enligne or not
-		copy := users[ob.id]
+		copy := users[ob.Id]
 		copy.TimeOfLastMessg = ob.TimeLastmessage
-		lastMessage, err := ExtractLastMessagePreview(app, userId, ob.id)
+		lastMessage, err := ExtractLastMessagePreview(app, userId, ob.Id)
 		if err != nil {
 			return res, err
 		}
@@ -191,7 +186,7 @@ func ExtractLastMessagePreview(app *App, userID any, followerID string) (string,
 	return "", nil
 }
 
-func SortByRecent(fill []Tstruct) {
+func SortByRecent(fill []structs.Tstruct) {
 	sort.Slice(fill, func(i, j int) bool {
 		return fill[i].TimeLastmessage.After(fill[j].TimeLastmessage)
 	})

@@ -53,8 +53,7 @@ func (app *App) AddCommentHandler(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"error": "Failed to save comment"})
 		return
 	}
-
-	// Réponse de succès
+	
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]string{
 		"message": "Comment added successfully",

@@ -15,6 +15,6 @@ export async function load({ fetch, params }) {
     }
     return { grp };
   } catch (err) {
-    throw err; 
+    throw err;
   }
 }

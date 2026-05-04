@@ -3,54 +3,10 @@ package handlers
 import (
 	"database/sql"
 	"net/http"
+
+	"social-network/helpers"
+	"social-network/models/structs"
 )
-
-type FollowRequestNotification struct {
-	UserID    string `json:"userId"`
-	FirstName string `json:"first_name"`
-	LastName  string `json:"last_name"`
-	Avatar    string `json:"avatar"`
-	CreatedAt string `json:"createdAt"`
-}
-
-type GroupInvitationNotification struct {
-	GroupID       string `json:"groupId"`
-	GroupName     string `json:"groupName"`
-	InviterID     string `json:"inviterId"`
-	InviterName   string `json:"inviterName"`
-	InviterAvatar string `json:"inviterAvatar"`
-	CreatedAt     string `json:"createdAt"`
-}
-
-// GroupJoinRequestNotification is for group admins: a user requested to join their group.
-type GroupJoinRequestNotification struct {
-	GroupID   string `json:"groupId"`
-	GroupName string `json:"groupName"`
-	UserID    string `json:"userId"`
-	FirstName string `json:"first_name"`
-	LastName  string `json:"last_name"`
-	Avatar    string `json:"avatar"`
-	CreatedAt string `json:"createdAt"`
-}
-
-// GroupNewEventNotification is for members when someone else creates an event in their group.
-type GroupNewEventNotification struct {
-	EventID    string `json:"eventId"`
-	GroupID    string `json:"groupId"`
-	GroupName  string `json:"groupName"`
-	EventTitle string `json:"eventTitle"`
-	EventDate  string `json:"eventDate"`
-	CreatorName string `json:"creatorName"`
-	CreatedAt  string `json:"createdAt"`
-}
-
-type NotificationResponse struct {
-	FollowRequests        []FollowRequestNotification        `json:"followRequests"`
-	GroupInvitations      []GroupInvitationNotification      `json:"groupInvitations"`
-	GroupJoinRequests     []GroupJoinRequestNotification     `json:"groupJoinRequests"`
-	GroupNewEvents        []GroupNewEventNotification        `json:"groupNewEvents"`
-	Count                 int                                `json:"count"`
-}
 
 func (app *App) NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -67,14 +23,14 @@ func (app *App) NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 
 	userID, ok := r.Context().Value(idG).(string)
 	if !ok || userID == "" {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
+		helpers.WriteJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
 		return
 	}
 
-	followRequests := make([]FollowRequestNotification, 0)
-	groupInvitations := make([]GroupInvitationNotification, 0)
-	groupJoinRequests := make([]GroupJoinRequestNotification, 0)
-	groupNewEvents := make([]GroupNewEventNotification, 0)
+	followRequests := make([]structs.FollowRequestNotification, 0)
+	groupInvitations := make([]structs.GroupInvitationNotification, 0)
+	groupJoinRequests := make([]structs.GroupJoinRequestNotification, 0)
+	groupNewEvents := make([]structs.GroupNewEventNotification, 0)
 
 	followRows, err := app.DB.Query(`
 		SELECT fr.follower_id, COALESCE(u.first_name, ''), COALESCE(u.last_name, ''), COALESCE(u.avatar_path, ''), fr.created_at
@@ -84,23 +40,23 @@ func (app *App) NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 		ORDER BY fr.created_at DESC
 	`, userID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load notifications"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load notifications"})
 		return
 	}
 	defer followRows.Close()
 
 	for followRows.Next() {
-		var item FollowRequestNotification
+		var item structs.FollowRequestNotification
 		var avatar sql.NullString
 		if err := followRows.Scan(&item.UserID, &item.FirstName, &item.LastName, &avatar, &item.CreatedAt); err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse notifications"})
+			helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse notifications"})
 			return
 		}
-		item.Avatar = publicAssetPath(avatar)
+		item.Avatar = helpers.PublicAssetPath(avatar)
 		followRequests = append(followRequests, item)
 	}
 	if err := followRows.Err(); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read notifications"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read notifications"})
 		return
 	}
 
@@ -113,25 +69,25 @@ func (app *App) NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 		ORDER BY gi.created_at DESC
 	`, userID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load notifications"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load notifications"})
 		return
 	}
 	defer inviteRows.Close()
 
 	for inviteRows.Next() {
-		var item GroupInvitationNotification
+		var item structs.GroupInvitationNotification
 		var inviterLastName string
 		var avatar sql.NullString
 		if err := inviteRows.Scan(&item.GroupID, &item.GroupName, &item.InviterID, &item.InviterName, &inviterLastName, &avatar, &item.CreatedAt); err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse notifications"})
+			helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse notifications"})
 			return
 		}
 		item.InviterName = item.InviterName + " " + inviterLastName
-		item.InviterAvatar = publicAssetPath(avatar)
+		item.InviterAvatar = helpers.PublicAssetPath(avatar)
 		groupInvitations = append(groupInvitations, item)
 	}
 	if err := inviteRows.Err(); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read notifications"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read notifications"})
 		return
 	}
 
@@ -149,23 +105,23 @@ func (app *App) NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 		ORDER BY gr.created_at DESC
 	`, userID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load join request notifications"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load join request notifications"})
 		return
 	}
 	defer joinRows.Close()
 
 	for joinRows.Next() {
-		var item GroupJoinRequestNotification
+		var item structs.GroupJoinRequestNotification
 		var avatar sql.NullString
 		if err := joinRows.Scan(&item.GroupID, &item.GroupName, &item.UserID, &item.FirstName, &item.LastName, &avatar, &item.CreatedAt); err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse join request notifications"})
+			helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse join request notifications"})
 			return
 		}
-		item.Avatar = publicAssetPath(avatar)
+		item.Avatar = helpers.PublicAssetPath(avatar)
 		groupJoinRequests = append(groupJoinRequests, item)
 	}
 	if err := joinRows.Err(); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read join request notifications"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read join request notifications"})
 		return
 	}
 
@@ -182,15 +138,15 @@ func (app *App) NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 		LIMIT 20
 	`, userID, userID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load event notifications"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load event notifications"})
 		return
 	}
 	defer eventRows.Close()
 
 	for eventRows.Next() {
-		var item GroupNewEventNotification
+		var item structs.GroupNewEventNotification
 		if err := eventRows.Scan(&item.EventID, &item.GroupID, &item.GroupName, &item.EventTitle, &item.EventDate, &item.CreatorName, &item.CreatedAt); err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse event notifications"})
+			helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse event notifications"})
 			return
 		}
 		if item.CreatorName == "" {
@@ -199,13 +155,13 @@ func (app *App) NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 		groupNewEvents = append(groupNewEvents, item)
 	}
 	if err := eventRows.Err(); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read event notifications"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read event notifications"})
 		return
 	}
 
 	total := len(followRequests) + len(groupInvitations) + len(groupJoinRequests) + len(groupNewEvents)
 
-	writeJSON(w, http.StatusOK, NotificationResponse{
+	helpers.WriteJSON(w, http.StatusOK, structs.NotificationResponse{
 		FollowRequests:    followRequests,
 		GroupInvitations:  groupInvitations,
 		GroupJoinRequests: groupJoinRequests,

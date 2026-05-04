@@ -97,7 +97,7 @@ func main() {
 	mux.HandleFunc("/api/add-comment", app.AddCommentHandler)
 
 	// GROUPS
-	mux.HandleFunc("/api/groups", app.GroupsHandler) // Browse all groups
+	mux.HandleFunc("/api/groups", app.GroupsHandler)
 	mux.HandleFunc("/api/create-group", app.CreateGroupHandler)
 	mux.HandleFunc("/api/group/{id}", app.GroupHandler)
 	mux.HandleFunc("/api/group/{id}/join-request", app.GroupJoinRequestHandler)
@@ -130,9 +130,8 @@ func main() {
 	mux.HandleFunc("/api/notifications", app.NotificationsHandler)
 
 	// WEBSOCKET
-	mux.HandleFunc("/api/ws", app.ServeWsHandler) // Chats temps réel + notifications
+	mux.HandleFunc("/api/ws", app.ServeWsHandler)
 
-	// middlewares — CORS first, then rate limiter
 	handler := corsMiddleware(app.RateLimitMiddleware(app.AuthMiddleware(mux)))
 
 	// start the server app

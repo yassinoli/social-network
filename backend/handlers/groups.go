@@ -6,49 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"sort"
 	"strings"
 
 	"social-network/helpers"
+	"social-network/models/structs"
 	models "social-network/models/structs"
 
 	"github.com/google/uuid"
 )
-
-type ReactionCount struct {
-	Type  string `json:"type"`
-	Count int    `json:"count"`
-}
-
-type GroupCommentResponse struct {
-	ID            string          `json:"id"`
-	PostID        string          `json:"postId"`
-	GroupID       string          `json:"groupId"`
-	UserID        string          `json:"userId"`
-	Username      string          `json:"username"`
-	Content       string          `json:"content"`
-	CreatedAt     string          `json:"createdAt"`
-	Reactions     []ReactionCount `json:"reactions"`
-	ReactionCount int             `json:"reactionCount"`
-	UserReaction  string          `json:"userReaction"`
-}
-
-type GroupPostResponseWithMeta struct {
-	ID            string                 `json:"id"`
-	GroupID       string                 `json:"groupId"`
-	UserID        string                 `json:"userId"`
-	Username      string                 `json:"username"`
-	Title         string                 `json:"title"`
-	Content       string                 `json:"content"`
-	Image         string                 `json:"image"`
-	CreatedAt     string                 `json:"createdAt"`
-	Reactions     []ReactionCount        `json:"reactions"`
-	ReactionCount int                    `json:"reactionCount"`
-	UserReaction  string                 `json:"userReaction"`
-	Likes         int                    `json:"likes"`
-	CommentsCount int                    `json:"commentsCount"`
-	Comments      []GroupCommentResponse `json:"comments"`
-}
 
 var allowedReactionTypes = map[string]bool{
 	"like":  true,
@@ -59,21 +24,12 @@ var allowedReactionTypes = map[string]bool{
 	"angry": true,
 }
 
-func normalizeReactionType(value string) string {
+func NormalizeReactionType(value string) string {
 	value = strings.ToLower(strings.TrimSpace(value))
 	if allowedReactionTypes[value] {
 		return value
 	}
 	return ""
-}
-
-func sortReactionCounts(counts []ReactionCount) {
-	sort.Slice(counts, func(i, j int) bool {
-		if counts[i].Count == counts[j].Count {
-			return counts[i].Type < counts[j].Type
-		}
-		return counts[i].Count > counts[j].Count
-	})
 }
 
 func (app *App) getGroupIDByPostID(postID string) (string, error) {
@@ -107,7 +63,7 @@ func (app *App) canAccessGroupByResolvedID(groupID string, userID string) error 
 	return nil
 }
 
-func (app *App) getReactionCounts(table string, targetColumn string, targetID string) ([]ReactionCount, int, error) {
+func (app *App) getReactionCounts(table string, targetColumn string, targetID string) ([]structs.ReactionCount, int, error) {
 	rows, err := app.DB.Query(`
 		SELECT reaction_type, COUNT(*)
 		FROM `+table+`
@@ -119,10 +75,10 @@ func (app *App) getReactionCounts(table string, targetColumn string, targetID st
 	}
 	defer rows.Close()
 
-	counts := []ReactionCount{}
+	counts := []structs.ReactionCount{}
 	total := 0
 	for rows.Next() {
-		var item ReactionCount
+		var item structs.ReactionCount
 		if err := rows.Scan(&item.Type, &item.Count); err != nil {
 			return nil, 0, err
 		}
@@ -134,7 +90,7 @@ func (app *App) getReactionCounts(table string, targetColumn string, targetID st
 		return nil, 0, err
 	}
 
-	sortReactionCounts(counts)
+	helpers.SortReactionCounts(counts)
 	return counts, total, nil
 }
 
@@ -151,10 +107,10 @@ func (app *App) getUserReaction(table string, targetColumn string, targetID stri
 	if err != nil {
 		return "", err
 	}
-	return normalizeReactionType(reaction), nil
+	return NormalizeReactionType(reaction), nil
 }
 
-func (app *App) getCommentsByPostID(postID string, userID string) ([]GroupCommentResponse, error) {
+func (app *App) getCommentsByPostID(postID string, userID string) ([]structs.GroupCommentResponse, error) {
 	rows, err := app.DB.Query(`
 		SELECT c.id, c.post_id, c.group_id, c.user_id, u.first_name, c.content, c.created_at
 		FROM group_post_comments c
@@ -167,9 +123,9 @@ func (app *App) getCommentsByPostID(postID string, userID string) ([]GroupCommen
 	}
 	defer rows.Close()
 
-	comments := []GroupCommentResponse{}
+	comments := []structs.GroupCommentResponse{}
 	for rows.Next() {
-		var comment GroupCommentResponse
+		var comment structs.GroupCommentResponse
 		if err := rows.Scan(
 			&comment.ID,
 			&comment.PostID,
@@ -201,8 +157,8 @@ func (app *App) getCommentsByPostID(postID string, userID string) ([]GroupCommen
 	return comments, nil
 }
 
-func (app *App) getGroupPostWithMetaByID(postID string, userID string) (GroupPostResponseWithMeta, error) {
-	var post GroupPostResponseWithMeta
+func (app *App) getGroupPostWithMetaByID(postID string, userID string) (structs.GroupPostResponseWithMeta, error) {
+	var post structs.GroupPostResponseWithMeta
 	err := app.DB.QueryRow(`
 		SELECT pg.id, pg.group_id, pg.user_id,  COALESCE(u.first_name, ''), pg.title, pg.content, COALESCE(pg.image, ''), pg.created_at
 		FROM post_group pg
@@ -315,7 +271,7 @@ func (app *App) GroupPostReactionHandler(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	reactionType := normalizeReactionType(req.Reaction)
+	reactionType := NormalizeReactionType(req.Reaction)
 	if reactionType == "" {
 		http.Error(w, "Invalid reaction type", http.StatusBadRequest)
 		return
@@ -392,7 +348,7 @@ func (app *App) AddGroupPostCommentHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	var comment GroupCommentResponse
+	var comment structs.GroupCommentResponse
 	err = app.DB.QueryRow(`
 		SELECT c.id, c.post_id, c.group_id, c.user_id, u.first_name, c.content, c.created_at
 		FROM group_post_comments c
@@ -412,7 +368,7 @@ func (app *App) AddGroupPostCommentHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	comment.Reactions = []ReactionCount{}
+	comment.Reactions = []structs.ReactionCount{}
 	comment.ReactionCount = 0
 	comment.UserReaction = ""
 
@@ -461,7 +417,7 @@ func (app *App) GroupCommentReactionHandler(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	reactionType := normalizeReactionType(req.Reaction)
+	reactionType := NormalizeReactionType(req.Reaction)
 	if reactionType == "" {
 		http.Error(w, "Invalid reaction type", http.StatusBadRequest)
 		return
@@ -481,7 +437,7 @@ func (app *App) GroupCommentReactionHandler(w http.ResponseWriter, r *http.Reque
 	_ = json.NewEncoder(w).Encode(rows)
 }
 
-func (app *App) getCommentsByPostIDFromComment(commentID string, userID string) (GroupCommentResponse, error) {
+func (app *App) getCommentsByPostIDFromComment(commentID string, userID string) (structs.GroupCommentResponse, error) {
 	var postID string
 	err := app.DB.QueryRow(`
 		SELECT post_id
@@ -489,12 +445,12 @@ func (app *App) getCommentsByPostIDFromComment(commentID string, userID string) 
 		WHERE id = ?
 	`, commentID).Scan(&postID)
 	if err != nil {
-		return GroupCommentResponse{}, err
+		return structs.GroupCommentResponse{}, err
 	}
 
 	comments, err := app.getCommentsByPostID(postID, userID)
 	if err != nil {
-		return GroupCommentResponse{}, err
+		return structs.GroupCommentResponse{}, err
 	}
 
 	for _, comment := range comments {
@@ -503,55 +459,7 @@ func (app *App) getCommentsByPostIDFromComment(commentID string, userID string) 
 		}
 	}
 
-	return GroupCommentResponse{}, sql.ErrNoRows
-}
-
-type Group struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Members     int    `json:"members"`
-	Type        string `json:"type"`
-}
-
-type GroupDetail struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Members     int    `json:"members"`
-	Type        string `json:"type"`
-	IsMember    bool   `json:"isMember"`
-	IsRequested bool   `json:"isRequested"`
-	UserRole    string `json:"userRole"`
-	Requesting  bool   `json:"requesting"`
-}
-
-type GroupPostResponse struct {
-	ID        string `json:"id"`
-	GroupID   string `json:"groupId"`
-	UserID    string `json:"userId"`
-	Username  string `json:"username"`
-	Title     string `json:"title"`
-	Content   string `json:"content"`
-	Image     string `json:"image"`
-	CreatedAt string `json:"createdAt"`
-}
-
-type GroupJoinRequestItem struct {
-	UserID      string `json:"userId"`
-	FirstName   string `json:"first_name"`
-	Avatar      string `json:"avatar"`
-	RequestedAt string `json:"requestedAt"`
-}
-
-type GroupInviteCandidate struct {
-	UserID    string `json:"userId"`
-	FirstName string `json:"first_name"`
-	Avatar    string `json:"avatar"`
-}
-
-func normalizeGroupType(value string) string {
-	return "public"
+	return structs.GroupCommentResponse{}, sql.ErrNoRows
 }
 
 func (app *App) GroupsHandler(w http.ResponseWriter, r *http.Request) {
@@ -579,13 +487,13 @@ func (app *App) GroupsHandler(w http.ResponseWriter, r *http.Request) {
 		fmt.Println("Failed to fetch groups", http.StatusInternalServerError)
 		return
 	}
-	_ = json.NewEncoder(w).Encode(map[string][]Group{
+	_ = json.NewEncoder(w).Encode(map[string][]structs.Group{
 		"myGroups":  myGroups,
 		"allGroups": allGroups,
 	})
 }
 
-func (app *App) getAllGroups() ([]Group, error) {
+func (app *App) getAllGroups() ([]structs.Group, error) {
 	rows, err := app.DB.Query(`
 		SELECT id, title, description, type
 		FROM groups
@@ -596,14 +504,14 @@ func (app *App) getAllGroups() ([]Group, error) {
 	}
 	defer rows.Close()
 
-	var groups []Group
+	var groups []structs.Group
 	for rows.Next() {
-		var g Group
+		var g structs.Group
 		if err := rows.Scan(&g.ID, &g.Name, &g.Description, &g.Type); err != nil {
 			return nil, err
 		}
 
-		g.Type = normalizeGroupType(g.Type)
+		g.Type = helpers.NormalizeGroupType(g.Type)
 		g.Members, err = app.countMembersGroup(g.ID)
 		if err != nil {
 			return nil, err
@@ -613,13 +521,13 @@ func (app *App) getAllGroups() ([]Group, error) {
 	}
 
 	if groups == nil {
-		groups = []Group{}
+		groups = []structs.Group{}
 	}
 
 	return groups, rows.Err()
 }
 
-func (app *App) GetUserGroups(userID string) ([]Group, error) {
+func (app *App) GetUserGroups(userID string) ([]structs.Group, error) {
 	rows, err := app.DB.Query(`
 		SELECT g.id, g.title, g.description, g.type
 		FROM groups g
@@ -632,14 +540,14 @@ func (app *App) GetUserGroups(userID string) ([]Group, error) {
 	}
 	defer rows.Close()
 
-	var groups []Group
+	var groups []structs.Group
 	for rows.Next() {
-		var g Group
+		var g structs.Group
 		if err := rows.Scan(&g.ID, &g.Name, &g.Description, &g.Type); err != nil {
 			return nil, err
 		}
 
-		g.Type = normalizeGroupType(g.Type)
+		g.Type = helpers.NormalizeGroupType(g.Type)
 		g.Members, err = app.countMembersGroup(g.ID)
 		if err != nil {
 			return nil, err
@@ -649,7 +557,7 @@ func (app *App) GetUserGroups(userID string) ([]Group, error) {
 	}
 
 	if groups == nil {
-		groups = []Group{}
+		groups = []structs.Group{}
 	}
 
 	return groups, rows.Err()
@@ -665,8 +573,8 @@ func (app *App) countMembersGroup(groupID string) (int, error) {
 	return count, err
 }
 
-func (app *App) getGroupSummary(groupID string) (Group, error) {
-	var group Group
+func (app *App) getGroupSummary(groupID string) (structs.Group, error) {
+	var group structs.Group
 	err := app.DB.QueryRow(`
 		SELECT id, title, description, type
 		FROM groups
@@ -676,7 +584,7 @@ func (app *App) getGroupSummary(groupID string) (Group, error) {
 		return group, err
 	}
 
-	group.Type = normalizeGroupType(group.Type)
+	group.Type = helpers.NormalizeGroupType(group.Type)
 	group.Members, err = app.countMembersGroup(groupID)
 	return group, err
 }
@@ -696,21 +604,21 @@ func (app *App) groupRequestExists(groupID string, userID string) (bool, error) 
 	return exists, nil
 }
 
-func (app *App) canAccessGroupContent(groupID string, userID string) (GroupDetail, error) {
+func (app *App) canAccessGroupContent(groupID string, userID string) (structs.GroupDetail, error) {
 	group, err := app.getGroupSummary(groupID)
 	if err != nil {
 		fmt.Println("Failed to fetch group summary 10", err)
-		return GroupDetail{}, err
+		return structs.GroupDetail{}, err
 	}
 
 	isMember, role := app.AccessToGroup(groupID, userID)
 	requesting, err := app.groupRequestExists(groupID, userID)
 	if err != nil {
 		fmt.Println("Failed to check group request 11", err)
-		return GroupDetail{}, err
+		return structs.GroupDetail{}, err
 	}
 
-	return GroupDetail{
+	return structs.GroupDetail{
 		ID:          group.ID,
 		Name:        group.Name,
 		Description: group.Description,
@@ -749,7 +657,7 @@ func (app *App) CreateGroupHandler(w http.ResponseWriter, r *http.Request) {
 
 	payload.Title = strings.TrimSpace(payload.Title)
 	payload.Description = strings.TrimSpace(payload.Description)
-	payload.Type = normalizeGroupType(payload.Type)
+	payload.Type = helpers.NormalizeGroupType(payload.Type)
 	if payload.Title == "" {
 		fmt.Println("Title is required", http.StatusBadRequest)
 		return
@@ -1050,7 +958,7 @@ func (app *App) AcceptGroupInvitationHandler(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if !exists {
-		writeJSON(w, http.StatusNotFound, map[string]string{
+		helpers.WriteJSON(w, http.StatusNotFound, map[string]string{
 			"message": "Invitation not found",
 		})
 		return
@@ -1081,7 +989,7 @@ func (app *App) AcceptGroupInvitationHandler(w http.ResponseWriter, r *http.Requ
 		WHERE group_id = ? AND user_id = ?
 	`, groupID, userID)
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{
 		"accepted": true,
 		"groupId":  groupID,
 	})
@@ -1115,13 +1023,13 @@ func (app *App) DeclineGroupInvitationHandler(w http.ResponseWriter, r *http.Req
 
 	rowsAffected, _ := result.RowsAffected()
 	if rowsAffected == 0 {
-		writeJSON(w, http.StatusNotFound, map[string]string{
+		helpers.WriteJSON(w, http.StatusNotFound, map[string]string{
 			"message": "Invitation not found",
 		})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{
 		"declined": true,
 		"groupId":  groupID,
 	})
@@ -1163,9 +1071,9 @@ func (app *App) GetGroupJoinRequestsHandler(w http.ResponseWriter, r *http.Reque
 	}
 	defer rows.Close()
 
-	items := []GroupJoinRequestItem{}
+	items := []structs.GroupJoinRequestItem{}
 	for rows.Next() {
-		var req GroupJoinRequestItem
+		var req structs.GroupJoinRequestItem
 		if err := rows.Scan(&req.UserID, &req.FirstName, &req.Avatar, &req.RequestedAt); err != nil {
 			fmt.Println("Failed to load join requests", http.StatusInternalServerError)
 			return
@@ -1203,7 +1111,7 @@ func (app *App) GroupInviteCandidatesHandler(w http.ResponseWriter, r *http.Requ
 
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
 	if len(query) < 2 {
-		_ = json.NewEncoder(w).Encode([]GroupInviteCandidate{})
+		_ = json.NewEncoder(w).Encode([]structs.GroupInviteCandidate{})
 		return
 	}
 
@@ -1231,9 +1139,9 @@ func (app *App) GroupInviteCandidatesHandler(w http.ResponseWriter, r *http.Requ
 	}
 	defer rows.Close()
 
-	candidates := []GroupInviteCandidate{}
+	candidates := []structs.GroupInviteCandidate{}
 	for rows.Next() {
-		var item GroupInviteCandidate
+		var item structs.GroupInviteCandidate
 		if err := rows.Scan(&item.UserID, &item.FirstName, &item.Avatar); err != nil {
 			fmt.Println("Failed to search users", http.StatusInternalServerError)
 			return
@@ -1262,8 +1170,6 @@ func (app *App) AcceptGroupJoinHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Println("______________________________1_____________")
-
 	groupID := r.PathValue("id")
 	adminID := r.Context().Value(idG).(string)
 	isMember, role := app.AccessToGroup(groupID, adminID)
@@ -1280,15 +1186,11 @@ func (app *App) AcceptGroupJoinHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Println("______________________________2_____________")
-
 	payload.UserID = strings.TrimSpace(payload.UserID)
 	if payload.UserID == "" {
 		fmt.Println("userId is required", http.StatusBadRequest)
 		return
 	}
-
-	fmt.Println("______________________________3_____________")
 
 	_, err := app.DB.Exec(`
 		INSERT INTO group_members (group_id, user_id, type)
@@ -1312,12 +1214,10 @@ func (app *App) AcceptGroupJoinHandler(w http.ResponseWriter, r *http.Request) {
 		fmt.Println("INFO: no group request found to delete")
 	}
 
-	fmt.Println("_______________final________________")
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"accepted": true,
 		"userId":   payload.UserID,
 	})
-	fmt.Println("_______________finalita________________")
 }
 
 func (app *App) DeclineGroupJoinHandler(w http.ResponseWriter, r *http.Request) {
@@ -1526,7 +1426,7 @@ func (app *App) GetPostsGroupHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	posts := []GroupPostResponseWithMeta{}
+	posts := []structs.GroupPostResponseWithMeta{}
 	for rows.Next() {
 		var postID string
 		if err := rows.Scan(&postID); err != nil {

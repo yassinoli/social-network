@@ -11,11 +11,6 @@ import (
 	"social-network/models/structs"
 )
 
-type responseMessage struct {
-	Messages []structs.Message `json:"messages"`
-	User     structs.User      `json:"user"`
-}
-
 func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
 	if r.Method == http.MethodOptions {
@@ -200,7 +195,7 @@ func (app *App) MessagesHandler(w http.ResponseWriter, r *http.Request) {
 		Avatar:    tmpAvatar,
 	}
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(responseMessage{
+	json.NewEncoder(w).Encode(structs.ResponseMessage{
 		Messages: res,
 		User:     tmpUser,
 	})
@@ -260,7 +255,7 @@ func (app *App) GroupChatHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(responseMessage{
+	json.NewEncoder(w).Encode(structs.ResponseMessage{
 		Messages: res,
 		User:     user,
 	})

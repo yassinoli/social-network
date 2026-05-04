@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+
+	"social-network/helpers"
 )
 
 func (app *App) FollowRequestHandler(w http.ResponseWriter, r *http.Request) {
@@ -41,9 +43,9 @@ func (app *App) UnfollowHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	requesterID := profilePathUserID(r)
+	requesterID := helpers.ProfilePathUserID(r)
 	if requesterID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"message": "User ID is required",
 		})
 		return
@@ -51,7 +53,7 @@ func (app *App) AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Reques
 
 	targetUserID := r.Context().Value(idG).(string)
 	if targetUserID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"message": "Unauthorized",
 		})
 		return
@@ -62,9 +64,9 @@ func (app *App) AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Reques
 		INSERT INTO followers (id, follower_id, following_id)
 		VALUES (?, ?, ?)
 		ON CONFLICT(follower_id, following_id) DO NOTHING
-	`, mustNewID(), requesterID, targetUserID)
+	`, helpers.MustNewID(), requesterID, targetUserID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{
 			"message": "Failed to accept follow request",
 		})
 		return
@@ -76,7 +78,7 @@ func (app *App) AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Reques
 		WHERE follower_id = ? AND following_id = ? AND status = 'pending'
 	`, requesterID, targetUserID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{
 			"message": "Failed to clear follow request",
 		})
 		return
@@ -84,13 +86,13 @@ func (app *App) AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Reques
 
 	rowsAffected, _ := res.RowsAffected()
 	if rowsAffected == 0 {
-		writeJSON(w, http.StatusNotFound, map[string]string{
+		helpers.WriteJSON(w, http.StatusNotFound, map[string]string{
 			"message": "Follow request not found",
 		})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{
 		"message":      "Follow request accepted",
 		"is_following": true,
 	})
@@ -99,9 +101,9 @@ func (app *App) AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Reques
 func (app *App) DeclineFollowRequestHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	requesterID := profilePathUserID(r)
+	requesterID := helpers.ProfilePathUserID(r)
 	if requesterID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"message": "User ID is required",
 		})
 		return
@@ -109,7 +111,7 @@ func (app *App) DeclineFollowRequestHandler(w http.ResponseWriter, r *http.Reque
 
 	targetUserID := r.Context().Value(idG).(string)
 	if targetUserID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"message": "Unauthorized",
 		})
 		return
@@ -121,7 +123,7 @@ func (app *App) DeclineFollowRequestHandler(w http.ResponseWriter, r *http.Reque
 		WHERE follower_id = ? AND following_id = ? AND status = 'pending'
 	`, requesterID, targetUserID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{
 			"message": "Failed to decline follow request",
 		})
 		return
@@ -129,21 +131,21 @@ func (app *App) DeclineFollowRequestHandler(w http.ResponseWriter, r *http.Reque
 
 	rowsAffected, _ := res.RowsAffected()
 	if rowsAffected == 0 {
-		writeJSON(w, http.StatusNotFound, map[string]string{
+		helpers.WriteJSON(w, http.StatusNotFound, map[string]string{
 			"message": "Follow request not found",
 		})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{
 		"message": "Follow request declined",
 	})
 }
 
 func (app *App) followUser(w http.ResponseWriter, r *http.Request) {
-	targetUserID := profilePathUserID(r)
+	targetUserID := helpers.ProfilePathUserID(r)
 	if targetUserID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
 		return
 	}
 
@@ -158,23 +160,23 @@ func (app *App) followUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if viewerID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Viewer ID is required"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "Viewer ID is required"})
 		return
 	}
 
 	if viewerID == targetUserID {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "You cannot follow yourself"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "You cannot follow yourself"})
 		return
 	}
 
 	user, err := app.getProfileUser(targetUserID)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			writeJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
+			helpers.WriteJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
 			return
 		}
 
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load target user"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load target user"})
 		return
 	}
 
@@ -184,13 +186,13 @@ func (app *App) followUser(w http.ResponseWriter, r *http.Request) {
 			VALUES (?, ?, ?, 'pending')
 			ON CONFLICT(follower_id, following_id)
 			DO UPDATE SET status = 'pending', created_at = CURRENT_TIMESTAMP
-		`, mustNewID(), viewerID, targetUserID)
+		`, helpers.MustNewID(), viewerID, targetUserID)
 		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to create follow request"})
+			helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to create follow request"})
 			return
 		}
 
-		writeJSON(w, http.StatusOK, map[string]any{
+		helpers.WriteJSON(w, http.StatusOK, map[string]any{
 			"message":                "Follow request sent",
 			"is_following":           false,
 			"follow_request_pending": true,
@@ -202,9 +204,9 @@ func (app *App) followUser(w http.ResponseWriter, r *http.Request) {
 		INSERT INTO followers (id, follower_id, following_id)
 		VALUES (?, ?, ?)
 		ON CONFLICT(follower_id, following_id) DO NOTHING
-	`, mustNewID(), viewerID, targetUserID)
+	`, helpers.MustNewID(), viewerID, targetUserID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to follow user"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to follow user"})
 		return
 	}
 
@@ -213,7 +215,7 @@ func (app *App) followUser(w http.ResponseWriter, r *http.Request) {
 		WHERE follower_id = ? AND following_id = ?
 	`, viewerID, targetUserID)
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{
 		"message":                "Now following user",
 		"is_following":           true,
 		"follow_request_pending": false,
@@ -221,9 +223,9 @@ func (app *App) followUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) unfollowUser(w http.ResponseWriter, r *http.Request) {
-	targetUserID := profilePathUserID(r)
+	targetUserID := helpers.ProfilePathUserID(r)
 	if targetUserID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
 		return
 	}
 
@@ -238,7 +240,7 @@ func (app *App) unfollowUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if viewerID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Viewer ID is required"})
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "Viewer ID is required"})
 		return
 	}
 
@@ -247,7 +249,7 @@ func (app *App) unfollowUser(w http.ResponseWriter, r *http.Request) {
 		WHERE follower_id = ? AND following_id = ?
 	`, viewerID, targetUserID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to unfollow user"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to unfollow user"})
 		return
 	}
 
@@ -256,18 +258,13 @@ func (app *App) unfollowUser(w http.ResponseWriter, r *http.Request) {
 		WHERE follower_id = ? AND following_id = ?
 	`, viewerID, targetUserID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to clear follow request"})
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to clear follow request"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{
 		"message":                "Follow removed",
 		"is_following":           false,
 		"follow_request_pending": false,
 	})
-}
-
-func mustNewID() string {
-	id, _ := newID()
-	return id
 }
