@@ -116,9 +116,13 @@ func main() {
 	mux.HandleFunc("/api/group/comment/{id}/reaction", app.GroupCommentReactionHandler)
 	mux.HandleFunc("/api/group/{id}/GroupUsers", app.GetUsersGroup)
 
-	// EVENTS (dans les groupes)
-	mux.HandleFunc("/api/group/{id}/create-event", app.CreateGroupEventHandler)
-	mux.HandleFunc("/api/event/{id}", app.DisplayEvent)
+
+	// EVENTS
+    mux.HandleFunc("/api/group/{id}/create-event", app.CreateGroupEventHandler)
+    mux.HandleFunc("/api/event/{id}", app.DisplayEvent)
+    mux.HandleFunc("/api/event/{id}/going", app.EventGoingHandler)
+    mux.HandleFunc("/api/event/{id}/not-going", app.EventNotGoingHandler)
+    mux.HandleFunc("/api/group/{id}/events", app.GetGroupEventsHandler)
 
 	// CHATS & MESSAGES
 	mux.HandleFunc("/api/send-message", app.SendMessageHandler)

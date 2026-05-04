@@ -90,14 +90,16 @@ func (app *App) GetGroupEventsHandler(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-
+	fmt.Println("1")
 	if r.Method != http.MethodGet {
 		fmt.Println("Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	fmt.Println("2")
 
 	groupID := r.PathValue("id")
 	userID := r.Context().Value(idG).(string)
+	fmt.Println("3")
 
 	group, err := app.canAccessGroupContent(groupID, userID)
 	if err != nil {
@@ -108,6 +110,7 @@ func (app *App) GetGroupEventsHandler(w http.ResponseWriter, r *http.Request) {
 		fmt.Println("Failed to fetch group", http.StatusInternalServerError)
 		return
 	}
+	fmt.Println("4")
 
 	if group.Type == "private" && !group.IsMember {
 		fmt.Println("You are not a member of this group", http.StatusForbidden)
@@ -290,4 +293,12 @@ func (app *App) DisplayEvent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_ = json.NewEncoder(w).Encode(event)
+}
+
+func (app *App) EventGoingHandler(w http.ResponseWriter, r *http.Request) {
+	app.updateEventResponse(w, r, "going")
+}
+
+func (app *App) EventNotGoingHandler(w http.ResponseWriter, r *http.Request) {
+	app.updateEventResponse(w, r, "not_going")
 }
