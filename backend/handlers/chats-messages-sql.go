@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
 	"sort"
@@ -93,7 +92,6 @@ func FollowersAndFollowingSortedbyLastmessagesent(app *App, userId any, ids []st
 
 	SortByRecent(fill)
 	for _, ob := range fill {
-		// TODO need To add if user is enligne or not
 		copy := users[ob.Id]
 		copy.TimeOfLastMessg = ob.TimeLastmessage
 		lastMessage, err := ExtractLastMessagePreview(app, userId, ob.Id)
@@ -235,9 +233,7 @@ func CreatThread(follower_id string, userId any, app *App) error {
 }
 
 func GenerateHashedID() string {
-	// generate UUID
 	id := uuid.New().String()
-	// hash it
 	hash := sha256.Sum256([]byte(id))
 	return hex.EncodeToString(hash[:])
 }
@@ -278,8 +274,6 @@ func HeIsMeember(idGroup string, userId any, app *App) (bool, error) {
 
 func addMessage(Message structs.Message, senderID string, createdAt string, app *App) error {
 	id := GenerateHashedID()
-	fmt.Println("Adding message with ID:", senderID)
-	// When inserting a message
 	_, err := app.DB.Exec(
 		"INSERT INTO messages (id, reciever_id, sender_id, type, content,created_at) VALUES (?, ?, ?, ?, ?, ?)",
 		id,

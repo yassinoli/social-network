@@ -196,16 +196,6 @@ func (app *App) GetFollowers(userID string) ([]structs.User, error) {
 	return app.SelectAllFollowers(query, userID)
 }
 
-func (app *App) GetFollowing(userID string) ([]structs.User, error) {
-	query := `
-        SELECT u.id, COALESCE(u.nickname, ''), u.first_name, u.last_name,COALESCE(u.avatar_path, '')
-        FROM followers f
-        JOIN users u ON u.id = f.following_id
-        WHERE f.follower_id = ?
-    `
-	return app.SelectAllFollowers(query, userID)
-}
-
 func (app *App) SelectAllFollowers(query string, userID string) ([]structs.User, error) {
 	rows, err := app.DB.Query(query, userID)
 	if err != nil {

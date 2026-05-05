@@ -42,8 +42,6 @@ func (app *App) RateLimitMiddleware(next http.Handler) http.Handler {
 		}
 		limiterState := app.GetLimiter(ip)
 		if !limiterState {
-			// handle error message or set a time out
-			// ReturnError(w, errors.New("too  many requests"), http.StatusRequestTimeout)
 			return
 		}
 		next.ServeHTTP(w, r)

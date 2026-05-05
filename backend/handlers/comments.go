@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -10,14 +9,12 @@ import (
 )
 
 func (app *App) AddCommentHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("im here")
 	w.Header().Set("Content-Type", "application/json")
 	userID := r.Context().Value(idG)
 
 	authorName := r.Context().Value(firstNameG).(string) + " " + r.Context().Value(lastNameG).(string)
 	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		fmt.Println(1)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Method Not Allowed"})
 		return
 	}
@@ -27,7 +24,6 @@ func (app *App) AddCommentHandler(w http.ResponseWriter, r *http.Request) {
 
 	if commentText == "" || postIDStr == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		fmt.Println(2)
 
 		json.NewEncoder(w).Encode(map[string]string{"error": "Comment and postId are required"})
 		return
@@ -35,7 +31,6 @@ func (app *App) AddCommentHandler(w http.ResponseWriter, r *http.Request) {
 
 	if len(commentText) > 200 {
 		w.WriteHeader(http.StatusBadRequest)
-		fmt.Println(3)
 
 		json.NewEncoder(w).Encode(map[string]string{"error": "Comment too long (max 200 characters)"})
 		return
@@ -47,9 +42,7 @@ func (app *App) AddCommentHandler(w http.ResponseWriter, r *http.Request) {
 	        VALUES (?, ?, ?, ?, ?,?)`
 	_, errExec := app.DB.Exec(query, id, postIDStr, userID, authorName, commentText, image)
 	if errExec != nil {
-		fmt.Println(errExec)
 		w.WriteHeader(http.StatusInternalServerError)
-		fmt.Println(4)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Failed to save comment"})
 		return
 	}

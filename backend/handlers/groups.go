@@ -1202,9 +1202,8 @@ func (app *App) AcceptGroupJoinHandler(w http.ResponseWriter, r *http.Request) {
 
 	result, err := app.DB.Exec("DELETE FROM group_requests WHERE user_id = ? AND group_id = ?", payload.UserID, groupID)
 	if err != nil {
-		// Log the error professionally
 		fmt.Println("ERROR: failed to delete group request:", err)
-		return // Or handle as needed
+		return
 	}
 
 	// Check if any row was actually deleted
@@ -1256,9 +1255,8 @@ func (app *App) DeclineGroupJoinHandler(w http.ResponseWriter, r *http.Request) 
 
 	result, err := app.DB.Exec("DELETE FROM group_requests WHERE user_id = ? AND group_id = ?", payload.UserID, groupID)
 	if err != nil {
-		// Log the error professionally
 		fmt.Println("ERROR: failed to delete group request:", err)
-		return // Or handle as needed
+		return
 	}
 
 	// Check if any row was actually deleted

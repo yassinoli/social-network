@@ -90,16 +90,13 @@ func (app *App) GetGroupEventsHandler(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	fmt.Println("1")
 	if r.Method != http.MethodGet {
 		fmt.Println("Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	fmt.Println("2")
 
 	groupID := r.PathValue("id")
 	userID := r.Context().Value(idG).(string)
-	fmt.Println("3")
 
 	group, err := app.canAccessGroupContent(groupID, userID)
 	if err != nil {

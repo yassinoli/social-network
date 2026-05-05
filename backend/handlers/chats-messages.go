@@ -12,7 +12,7 @@ import (
 )
 
 func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
+	w.Header().Set("Content-Type", "application/json")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -20,7 +20,6 @@ func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(idG).(string)
 	if !ok {
 		fmt.Println("User not found in context")
-		// handle error
 		return
 	}
 
@@ -30,7 +29,6 @@ func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 
 	defer r.Body.Close()
 	if err != nil {
-		fmt.Println("errr", err)
 		SendResponceStatus(w, http.StatusInternalServerError, "server")
 		return
 	}
@@ -58,7 +56,6 @@ func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 		sendthroughWebsocket, err := InstantlySendMessageToUser(userID, dataSent.Reciver.Id, app)
 		if err != nil {
 			SendResponceStatus(w, http.StatusInternalServerError, "server")
-			// Gérer l'erreur (ex: log.Println(err))
 			return
 
 		}
@@ -110,7 +107,6 @@ func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 	payload, err := json.Marshal(dataSent)
 	if err != nil {
 		SendResponceStatus(w, http.StatusInternalServerError, "server")
-		// Gérer l'erreur (ex: log.Println(err))
 		return
 	}
 
@@ -120,13 +116,12 @@ func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) FollowersList(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
+	w.Header().Set("Content-Type", "application/json")
 	userID, ok := r.Context().Value(idG).(string)
 	if !ok {
 		fmt.Println("User not found in context")
 		return
 	}
-	fmt.Println("entred")
 	res, err := ExtractUserFolowingAndFollowers(app, userID)
 	if err != nil {
 		SendResponceStatus(w, http.StatusInternalServerError, "server")
@@ -144,7 +139,6 @@ func (app *App) FollowersList(w http.ResponseWriter, r *http.Request) {
 
 		return
 	}
-	fmt.Println(rs)
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(rs)
 }
@@ -233,7 +227,6 @@ func (app *App) GroupChatHandler(w http.ResponseWriter, r *http.Request) {
 	member, err := HeIsMeember(idGroup, userID, app)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			fmt.Println("nooot ")
 			SendResponceStatus(w, http.StatusNotFound, "not found")
 			return
 		}
@@ -243,11 +236,10 @@ func (app *App) GroupChatHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	res := []structs.Message{}
 	if !member {
-		/* HE CANT SEEE GROUP CHAT IF HE IS NOT A MEMBER */
 		SendResponceStatus(w, http.StatusForbidden, "notFollowing")
-
 		return
 	}
+
 	res, err = fetchGroupMessages(app, idGroup, limit, before)
 	if err != nil {
 		SendResponceStatus(w, http.StatusInternalServerError, "server")

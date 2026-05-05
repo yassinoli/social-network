@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"social-network/helpers"
+	"social-network/models/structs"
 )
 
 func (app *App) FollowRequestHandler(w http.ResponseWriter, r *http.Request) {
@@ -267,4 +268,140 @@ func (app *App) unfollowUser(w http.ResponseWriter, r *http.Request) {
 		"is_following":           false,
 		"follow_request_pending": false,
 	})
+}
+
+func (app *App) ProfileFollowersHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	targetUserID := helpers.ProfilePathUserID(r)
+	if targetUserID == "" {
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
+		return
+	}
+
+	viewerID, _ := r.Context().Value(idG).(string)
+	if viewerID == "" {
+		viewerID = strings.TrimSpace(r.URL.Query().Get("viewer_id"))
+	}
+
+	allowed, err := app.canViewerSeeProfile(viewerID, targetUserID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			helpers.WriteJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
+			return
+		}
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to resolve profile visibility"})
+		return
+	}
+	if !allowed {
+		helpers.WriteJSON(w, http.StatusForbidden, map[string]string{"message": "This profile is private"})
+		return
+	}
+
+	rows, err := app.DB.Query(`
+		SELECT u.id, u.first_name, u.last_name, COALESCE(u.nickname, ''), COALESCE(u.avatar_path, '')
+		FROM followers f
+		JOIN users u ON u.id = f.follower_id
+		WHERE f.following_id = ?
+		ORDER BY f.created_at DESC
+	`, targetUserID)
+	if err != nil {
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load followers"})
+		return
+	}
+	defer rows.Close()
+
+	followers := make([]structs.ProfileListUser, 0)
+	for rows.Next() {
+		var user structs.ProfileListUser
+		if err := rows.Scan(&user.ID, &user.FirstName, &user.LastName, &user.Nickname, &user.AvatarPath); err != nil {
+			helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse followers"})
+			return
+		}
+		user.AvatarPath = helpers.PublicAssetPath(helpers.NullableString(user.AvatarPath))
+		followers = append(followers, user)
+	}
+	if err := rows.Err(); err != nil {
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read followers"})
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, followers)
+}
+
+func (app *App) ProfileFollowingHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	targetUserID := helpers.ProfilePathUserID(r)
+	if targetUserID == "" {
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{"message": "User ID is required"})
+		return
+	}
+
+	viewerID, _ := r.Context().Value(idG).(string)
+	if viewerID == "" {
+		viewerID = strings.TrimSpace(r.URL.Query().Get("viewer_id"))
+	}
+
+	allowed, err := app.canViewerSeeProfile(viewerID, targetUserID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			helpers.WriteJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
+			return
+		}
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to resolve profile visibility"})
+		return
+	}
+	if !allowed {
+		helpers.WriteJSON(w, http.StatusForbidden, map[string]string{"message": "This profile is private"})
+		return
+	}
+
+	rows, err := app.DB.Query(`
+		SELECT u.id, u.first_name, u.last_name, COALESCE(u.nickname, ''), COALESCE(u.avatar_path, '')
+		FROM followers f
+		JOIN users u ON u.id = f.following_id
+		WHERE f.follower_id = ?
+		ORDER BY f.created_at DESC
+	`, targetUserID)
+	if err != nil {
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to load following list"})
+		return
+	}
+	defer rows.Close()
+
+	following := make([]structs.ProfileListUser, 0)
+	for rows.Next() {
+		var user structs.ProfileListUser
+		if err := rows.Scan(&user.ID, &user.FirstName, &user.LastName, &user.Nickname, &user.AvatarPath); err != nil {
+			helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to parse following list"})
+			return
+		}
+		user.AvatarPath = helpers.PublicAssetPath(helpers.NullableString(user.AvatarPath))
+		following = append(following, user)
+	}
+	if err := rows.Err(); err != nil {
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to read following list"})
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, following)
 }

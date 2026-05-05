@@ -291,7 +291,6 @@ func (app *App) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	fmt.Println("LogoutHandler called with method:", r.Method)
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -314,10 +313,8 @@ func (app *App) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sessionToken := cookie.Value
-	fmt.Println("Logging out session token:", sessionToken)
 	_, err = app.DB.Exec("UPDATE users SET session_token = NULL, session_expiration = NULL WHERE session_token = ?", sessionToken)
 	if err != nil {
-		fmt.Println("im here")
 		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to logout"})
 		return
 	}
