@@ -10,7 +10,6 @@ import (
 
 	"social-network/helpers"
 	"social-network/models/structs"
-	models "social-network/models/structs"
 
 	"github.com/google/uuid"
 )
@@ -1348,7 +1347,7 @@ func (app *App) CreatePostInGroupHandler(w http.ResponseWriter, r *http.Request)
 	_ = json.NewEncoder(w).Encode(post)
 }
 
-func (app *App) DisplayPublicGroup(w http.ResponseWriter, r *http.Request, posts []models.Post_group) []models.Post_group {
+func (app *App) DisplayPublicGroup(w http.ResponseWriter, r *http.Request, posts []structs.Post_group) []structs.Post_group {
 	groupID := r.PathValue("id")
 
 	rows, err := app.DB.Query(`
@@ -1364,7 +1363,7 @@ func (app *App) DisplayPublicGroup(w http.ResponseWriter, r *http.Request, posts
 	defer rows.Close()
 
 	for rows.Next() {
-		var post models.Post_group
+		var post structs.Post_group
 		if err := rows.Scan(&post.Title, &post.Content, &post.Timed); err != nil {
 			fmt.Println(err, " scanning error")
 			return nil

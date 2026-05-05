@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"social-network/models/structs"
-	models "social-network/models/structs"
 
 	"github.com/gorilla/websocket"
 )
@@ -33,13 +32,13 @@ type Client struct {
 	Hub     *ClientsHub
 	Conn    *websocket.Conn
 	Send    chan []byte
-	friends map[string]*models.User
+	friends map[string]*structs.User
 }
 type UpdateUi struct {
-	Type    string                  `json:"type"`
-	Message bool                    `json:"updateUi"`
-	Friends map[string]*models.User `json:"friends"`
-	Id      string                  `json:"id"`
+	Type    string                   `json:"type"`
+	Message bool                     `json:"updateUi"`
+	Friends map[string]*structs.User `json:"friends"`
+	Id      string                   `json:"id"`
 }
 
 func (c *Client) ReadFromSocketConnection() {
@@ -170,7 +169,7 @@ func (app *App) ServeWsHandler(w http.ResponseWriter, r *http.Request) {
 	// user.UserID, user.Username, user.LoggedIn = SessionChecker(app, sessionID)
 	if userID == "" {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(models.ApiError{Error: "unauthorized"})
+		json.NewEncoder(w).Encode(structs.ApiError{Error: "unauthorized"})
 		return
 	}
 
@@ -178,7 +177,7 @@ func (app *App) ServeWsHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(models.ApiError{Error: "Upgrade failed"})
+		json.NewEncoder(w).Encode(structs.ApiError{Error: "Upgrade failed"})
 		return
 	}
 	friends, err := ExtractUserFolowingAndFollowers(app, userID)
