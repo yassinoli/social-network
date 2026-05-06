@@ -41,12 +41,12 @@
   let eventDate = '';
 
   const reactionOptions = [
-    { type: 'like', label: 'Like' },
-    { type: 'love', label: 'Love' },
-    { type: 'haha', label: 'Haha' },
-    { type: 'wow', label: 'Wow' },
-    { type: 'sad', label: 'Sad' },
-    { type: 'angry', label: 'Angry' },
+    { type: 'like', label:'☝️' , counter: group.userReaction === 'like' ? (group.reactions?.find((r) => r.type === 'like')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'like')?.count || 0 },
+    { type: 'love', label: '😍' , counter: group.userReaction === 'love' ? (group.reactions?.find((r) => r.type === 'love')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'love')?.count || 0 },
+    { type: 'haha', label: '😂' , counter: group.userReaction === 'haha' ? (group.reactions?.find((r) => r.type === 'haha')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'haha')?.count || 0 },
+    { type: 'wow', label: '😲' , counter: group.userReaction === 'wow' ? (group.reactions?.find((r) => r.type === 'wow')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'wow')?.count || 0 },
+    { type: 'sad', label: '😢' , counter: group.userReaction === 'sad' ? (group.reactions?.find((r) => r.type === 'sad')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'sad')?.count || 0 },
+    { type: 'angry', label: '😠' , counter: group.userReaction === 'angry' ? (group.reactions?.find((r) => r.type === 'angry')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'angry')?.count || 0 },
   ];
 
   $: joinButtonLabel = group.isMember ? 'Joined' : group.requesting ? 'Decline Join Request' : 'Request Join';
@@ -878,6 +878,7 @@
                     {#each reactionOptions as option}
                       <button type="button" class="pill-button" class:active-pill={post.userReaction === option.type} disabled={reactingPosts[post.id] || !group.isMember} onclick={() => reactToPost(post.id, option.type)}>
                         {option.label}
+                        {option.counter > 0 ? ` ${option.counter}` : ''}
                       </button>
                     {/each}
                   </div>
