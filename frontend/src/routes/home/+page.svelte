@@ -50,6 +50,7 @@
   async function fetchapi() {
     content = '';
     comment = '';
+
     try {
       const res = await fetch('http://localhost:8080/api/posts', {
         method: 'GET',
@@ -113,6 +114,8 @@
   function hideComments() {
     showCommentsState = false;
   }
+  let commentFileInput;
+
   async function handelComment() {
     const formData = new FormData();
     formData.append('comment', comment);
@@ -134,6 +137,7 @@
     fetchapi();
     comment = '';
     commentImageFile = null;
+    if (commentFileInput) commentFileInput.value = ''; // ← reset l'input
     let data = await res.json();
     showSuccessMessage('Comment added successfully');
   }
@@ -535,7 +539,7 @@
 
         <div class="add-comment">
           <textarea placeholder="Write your comment..." maxlength="200" bind:value={comment}></textarea>
-          <input type="file" id="comment-file" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" on:change={(e) => (commentImageFile = e.currentTarget.files?.[0])} />
+          <input type="file" id="comment-file" bind:this={commentFileInput} accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" on:change={(e) => (commentImageFile = e.currentTarget.files?.[0])} />
           <label for="comment-file" class="comment-file-label">
             {commentImageFile ? commentImageFile.name : '📎 Attach Image'}
           </label>
