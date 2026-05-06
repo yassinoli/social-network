@@ -519,25 +519,31 @@
         <button class="close-comments-body" on:click={hideComments}>Close</button>
         {#each comments[postId] || [] as commentFromAllComments}
           <div class="comment">
-            <img class="avatar" src={commentFromAllComments.image_path == null ? defaultAvatar : 'http://localhost:8080/' + commentFromAllComments.image_path} alt="User" />
+            <img class="avatar" src={defaultAvatar} alt="User" />
             <div class="comment-body">
               <div class="comment-header">
                 <span class="username">{commentFromAllComments.author_name}</span>
                 <span class="date">{formatDate(commentFromAllComments.created_at, 'comment')}</span>
               </div>
               <div class="content">{commentFromAllComments.content}</div>
+              {#if commentFromAllComments.image_path}
+                <img class="comment-attachment" src={`http://localhost:8080${commentFromAllComments.image_path}`} alt="Comment attachment" />
+              {/if}
             </div>
           </div>
         {/each}
 
         <div class="add-comment">
           <textarea placeholder="Write your comment..." maxlength="200" bind:value={comment}></textarea>
+          <input type="file" id="comment-file" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" on:change={(e) => (commentImageFile = e.currentTarget.files?.[0])} />
+          <label for="comment-file" class="comment-file-label">
+            {commentImageFile ? commentImageFile.name : '📎 Attach Image'}
+          </label>
           <button on:click={handelComment}>Add Comment</button>
         </div>
       </div>
     </div>
   {/if}
-
   <footer>All right are reserved</footer>
 </main>
 
@@ -570,6 +576,30 @@
     right: 20px;
     z-index: 1000;
     border: 3px solid #d3ffdd;
+  }
+  .add-comment input[type='file'] {
+    display: none;
+  }
+
+  .comment-file-label {
+    display: inline-block;
+    margin-left: 5%;
+    margin-top: 8px;
+    padding: 7px 14px;
+    background-color: #f1f1f1;
+    border-radius: 7px;
+    font-size: 14px;
+    color: #434748;
+    cursor: pointer;
+    transition: background 0.2s;
+    max-width: 90%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .comment-file-label:hover {
+    background-color: #e2e3e4;
   }
 
   .fail-message {
@@ -1188,6 +1218,14 @@
   .private-header h3 {
     font-size: 20px;
     color: #181c1d;
+  }
+  .comment-attachment {
+    max-width: 100%;
+    max-height: 300px;
+    margin-top: 10px;
+    border-radius: 8px;
+    object-fit: contain;
+    display: block;
   }
 
   .close-private {

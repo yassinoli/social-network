@@ -126,12 +126,12 @@ func SortPostsByDate(posts []structs.Post) {
 	})
 }
 
-func (app *App) GetAllComments() (map[string][]structs.Comment, error) {
+func (app *App) GetAllComments(postIDs map[string]bool) (map[string][]structs.Comment, error) {
 	query := `SELECT id, post_id, author_id,author_name, content, image_path, created_at FROM comments`
-	return app.SelectAllComments(query)
+	return app.SelectAllComments(query, postIDs)
 }
 
-func (app *App) SelectAllComments(query string) (map[string][]structs.Comment, error) {
+func (app *App) SelectAllComments(query string, postIDs map[string]bool) (map[string][]structs.Comment, error) {
 	rows, err := app.DB.Query(query)
 	if err != nil {
 		return nil, err
@@ -152,6 +152,9 @@ func (app *App) SelectAllComments(query string) (map[string][]structs.Comment, e
 		)
 		if err != nil {
 			return nil, err
+		}
+		if !postIDs[c.PostID] {
+			continue
 		}
 		comments[c.PostID] = append(comments[c.PostID], c)
 	}

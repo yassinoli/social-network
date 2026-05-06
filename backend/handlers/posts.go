@@ -16,6 +16,7 @@ import (
 	"social-network/models/structs"
 )
 
+
 func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
@@ -40,7 +41,12 @@ func (app *App) PostsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	comments, err := app.GetAllComments()
+	visiblePostIDs := make(map[string]bool, len(posts))
+	for _, post := range posts {
+		visiblePostIDs[post.Id] = true
+	}
+
+	comments, err := app.GetAllComments(visiblePostIDs)
 	if err != nil {
 		fmt.Println("GET ALL COMMENTS ERROR:", err)
 		w.WriteHeader(http.StatusInternalServerError)
