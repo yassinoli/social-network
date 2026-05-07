@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"log"
+	"sync"
 
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/sqlite3"
@@ -12,6 +13,8 @@ import (
 
 type RateLimiter struct {
 	RequestTimeByNS []int64
+	Mu sync.Mutex
+
 }
 
 type Visitors struct {
@@ -22,6 +25,7 @@ type App struct {
 	DB       *sql.DB
 	Visitors *Visitors
 	Hub      *ClientsHub
+	Mu       sync.RWMutex
 }
 
 // InitDB initializes DB and runs migrations

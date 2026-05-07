@@ -101,13 +101,18 @@ func FollowersAndFollowingSortedbyLastmessagesent(app *App, userId any, ids []st
 		copy.LastMessage = lastMessage
 		res = append(res, copy)
 	}
-	h := app.Hub.Clients
+	usersOnline := GetOnlineUsers(app.Hub)
+	mapOnline := make(map[string]bool)
+	for i := range usersOnline {
+		mapOnline[usersOnline[i]] = true
+
+	}
 	for _, user := range res {
-		for client := range h {
-			if user.Id == client.ID {
-				user.LoggedIn = true
-			}
+		if _, ok := mapOnline[user.Id]; ok {
+			user.LoggedIn = true
+
 		}
+
 	}
 
 	return res, nil

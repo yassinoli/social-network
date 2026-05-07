@@ -51,6 +51,7 @@ func main() {
 		Unregister: make(chan *handlers.Client),
 		Clients:    make(map[*handlers.Client]bool),
 		UpdateUi:   make(chan []byte),
+		GetOnlineUsers: make(chan chan []string),
 	}
 
 	// init app with all those structs

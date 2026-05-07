@@ -20,11 +20,12 @@ const (
 )
 
 type ClientsHub struct {
-	Clients    map[*Client]bool
-	Broadcast  chan []byte
-	Register   chan *Client
-	Unregister chan *Client
-	UpdateUi   chan []byte
+	Clients        map[*Client]bool
+	Broadcast      chan []byte
+	Register       chan *Client
+	Unregister     chan *Client
+	UpdateUi       chan []byte
+	GetOnlineUsers chan chan []string
 }
 
 type Client struct {
@@ -222,6 +223,14 @@ func (h *ClientsHub) Run() {
 			updateData.Friends = client.friends
 			updateData.Message = false
 			BroadcastMessage(h, updateData)
+		case response := <-h.GetOnlineUsers:  
+			users := make([]string, 0, len(h.Clients))
+
+			for c := range h.Clients {
+				users = append(users, c.ID)
+			}
+
+			response <- users
 		case message := <-h.Broadcast:
 			var MessageAsJson structs.Message
 			json.Unmarshal(message, &MessageAsJson)
@@ -255,6 +264,7 @@ func (h *ClientsHub) Run() {
 			}
 
 		}
+
 	}
 }
 
@@ -271,4 +281,12 @@ func BroadcastMessage(h *ClientsHub, message *UpdateUi) {
 			}
 		}
 	}
+}
+func GetOnlineUsers(h *ClientsHub) []string {
+
+	response := make(chan []string)
+
+	h.GetOnlineUsers <- response
+
+	return <-response
 }
