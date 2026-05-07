@@ -55,18 +55,20 @@
         <div class="mesageContainer">
           {#each $contacts as user (user.id)}
             {#if $search == '' || `${user.fn} ${user.ln}`.toLowerCase().includes($search.toLowerCase())}
-              <a href={`/messages/${user.id}`}>
-                <div class="user" class:active={$page.params.id === String(user.id)}>
+              <div class="user" class:active={$page.params.id === String(user.id)}>
+                <a href={`/profile/${user.id}`} on:click|stopPropagation class="imag-link">
                   <div class="imag" class:active={user.loggedin}>
                     <img src={user.avatar.String != '' ? 'http://localhost:8080/' + user.avatar.String : defaultPicture} alt="avatar" width="40" height="40" />
                   </div>
+                </a>
+                <a href={`/messages/${user.id}`} class="baruser">
                   <div class="nameMessage">
                     <div class="name">{user.fn + ' ' + user.ln}</div>
                     <div class="onlineOrnot">{user.loggedin ? 'online' : 'offline'}</div>
                   </div>
                   <div class="time">{formatTime(user.time, now)}</div>
-                </div>
-              </a>
+                </a>
+              </div>
             {/if}
           {/each}
         </div>
@@ -104,6 +106,11 @@
   a {
     text-decoration: none;
     color: inherit;
+  }
+  .baruser {
+    display: flex;
+
+    width: 90%;
   }
   .container {
     width: 100%;
@@ -210,5 +217,25 @@
     outline: none;
     border: none;
     box-shadow: none;
+  }
+  @media (max-width: 768px) {
+    .left {
+      width: 100%;
+      height: 44vh;
+    }
+    .mesageContainer {
+      height: 25vh;
+      overflow-y: auto;
+    }
+
+    .right {
+      width: 100%;
+      border-top: 2px solid black;
+    
+    }
+    .container {
+      display: flex;
+      flex-direction: column;
+    }
   }
 </style>

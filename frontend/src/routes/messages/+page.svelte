@@ -19,4 +19,5 @@
     font-size: x-large;
     font-family: 'Inter', sans-serif;
   }
+
 </style>
