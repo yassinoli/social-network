@@ -26,6 +26,7 @@ type ClientsHub struct {
 	Unregister     chan *Client
 	UpdateUi       chan []byte
 	GetOnlineUsers chan chan []string
+	Onlinemap      map[string]int
 }
 
 type Client struct {
@@ -212,18 +213,22 @@ func (h *ClientsHub) Run() {
 			updateData.Friends = client.friends
 			updateData.Id = client.ID
 			updateData.Message = true
+			h.Onlinemap[client.ID]++
 			BroadcastMessage(h, updateData)
 		case client := <-h.Unregister:
 			if _, ok := h.Clients[client]; ok {
 				updateData.Id = client.ID
+				h.Onlinemap[client.ID]--
+				if h.Onlinemap[client.ID] == 0 {
+					updateData.Friends = client.friends
+					updateData.Message = false
+					BroadcastMessage(h, updateData)
+				}
 				delete(h.Clients, client)
 				close(client.Send)
 			}
 
-			updateData.Friends = client.friends
-			updateData.Message = false
-			BroadcastMessage(h, updateData)
-		case response := <-h.GetOnlineUsers:  
+		case response := <-h.GetOnlineUsers:
 			users := make([]string, 0, len(h.Clients))
 
 			for c := range h.Clients {

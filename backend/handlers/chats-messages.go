@@ -13,12 +13,13 @@ import (
 
 func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	if r.Method == http.MethodOptions {
-		w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
 	userID, ok := r.Context().Value(idG).(string)
 	if !ok {
+		SendResponceStatus(w, http.StatusInternalServerError, "server")
 		fmt.Println("User not found in context")
 		return
 	}
@@ -117,6 +118,11 @@ func (app *App) SendMessageHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) FollowersList(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
 	userID, ok := r.Context().Value(idG).(string)
 	if !ok {
 		fmt.Println("User not found in context")
@@ -145,12 +151,16 @@ func (app *App) FollowersList(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) MessagesHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+		if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
 	userID, ok := r.Context().Value(idG).(string)
 	if !ok {
+		SendResponceStatus(w, http.StatusInternalServerError, "server")
 		fmt.Println("User not found in context")
 		return
 	}
-
 	limit := 15
 
 	followerID := r.URL.Query().Get("friend")
@@ -197,7 +207,10 @@ func (app *App) MessagesHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) GroupChatHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
 	userID, ok := r.Context().Value(idG).(string)
 	if !ok || userID == "" {
 		fmt.Println("User not found in context")

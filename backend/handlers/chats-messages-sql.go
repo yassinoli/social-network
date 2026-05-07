@@ -16,8 +16,8 @@ import (
 )
 
 func ExtractUserFolowingAndFollowers(app *App, userId string) (map[string]*structs.User, error) {
+	
 	users := make(map[string]*structs.User, 0)
-
 	followingRow, err := app.DB.Query(`
     SELECT u.id, COALESCE(u.nickname, ''), COALESCE(u.avatar_path, ''), u.first_name, u.last_name
     FROM users u

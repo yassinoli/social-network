@@ -46,12 +46,13 @@ func main() {
 
 	// init also the hub for web socket connections
 	hub := &handlers.ClientsHub{
-		Broadcast:  make(chan []byte),
-		Register:   make(chan *handlers.Client),
-		Unregister: make(chan *handlers.Client),
-		Clients:    make(map[*handlers.Client]bool),
-		UpdateUi:   make(chan []byte),
+		Broadcast:      make(chan []byte),
+		Register:       make(chan *handlers.Client),
+		Unregister:     make(chan *handlers.Client),
+		Clients:        make(map[*handlers.Client]bool),
+		UpdateUi:       make(chan []byte),
 		GetOnlineUsers: make(chan chan []string),
+		Onlinemap:      make(map[string]int),
 	}
 
 	// init app with all those structs
@@ -119,13 +120,12 @@ func main() {
 	mux.HandleFunc("/api/group/comment/{id}/reaction", app.GroupCommentReactionHandler)
 	mux.HandleFunc("/api/group/{id}/GroupUsers", app.GetUsersGroup)
 
-
 	// EVENTS
-    mux.HandleFunc("/api/group/{id}/create-event", app.CreateGroupEventHandler)
-    mux.HandleFunc("/api/event/{id}", app.DisplayEvent)
-    mux.HandleFunc("/api/event/{id}/going", app.EventGoingHandler)
-    mux.HandleFunc("/api/event/{id}/not-going", app.EventNotGoingHandler)
-    mux.HandleFunc("/api/group/{id}/events", app.GetGroupEventsHandler)
+	mux.HandleFunc("/api/group/{id}/create-event", app.CreateGroupEventHandler)
+	mux.HandleFunc("/api/event/{id}", app.DisplayEvent)
+	mux.HandleFunc("/api/event/{id}/going", app.EventGoingHandler)
+	mux.HandleFunc("/api/event/{id}/not-going", app.EventNotGoingHandler)
+	mux.HandleFunc("/api/group/{id}/events", app.GetGroupEventsHandler)
 
 	// CHATS & MESSAGES
 	mux.HandleFunc("/api/send-message", app.SendMessageHandler)
