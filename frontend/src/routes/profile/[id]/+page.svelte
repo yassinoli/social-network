@@ -1,8 +1,12 @@
 <script>
+  // @ts-nocheck
   import { browser } from '$app/environment';
   import { page } from '$app/stores';
+  import commentsIcon from '$lib/assets/comments.svg';
   import defaultprofile from '$lib/assets/default.jpeg';
   import Header from '$lib/components/header.svelte';
+  import likes from '$lib/assets/likes.svg';
+  import redLikes from '$lib/assets/red-likes.svg';
 
   const API_BASE = 'http://localhost:8080';
 
@@ -38,6 +42,10 @@
   /**
    * @typedef {{
    *   id: string;
+   *   user_id: string;
+   *   firstname: string;
+   *   lastname: string;
+   *   avatar_path: string;
    *   content: string;
    *   image_path: string;
    *   privacy: string;
@@ -73,6 +81,18 @@
   let followActionLoading = false;
   let privacyLoading = false;
   let lastLoadedKey = '';
+  let userFollowingState = '';
+  let comments = {};
+  let likecount = {};
+  let showCommentsState = false;
+  let comment = '';
+  let commentImageFile = null;
+  let commentFileInput;
+  let postId = '';
+  let successMessageState = false;
+  let successMessage = '';
+  let failMessageState = false;
+  let failMessage = '';
 
   $: userId = $page.params.id;
   $: requestKey = browser && userId ? `${userId}:${currentUserId}` : '';
@@ -101,7 +121,7 @@
     }
 
     if (!response.ok) {
-      throw new Error(data?.message || 'Request failed');
+      throw new Error(data?.message || data?.error || 'Request failed');
     }
 
     return data;
@@ -129,6 +149,8 @@
     posts = [];
     followers = [];
     following = [];
+    comments = {};
+    likecount = {};
     postsMessage = '';
     followersMessage = '';
     followingMessage = '';
@@ -148,14 +170,27 @@
   async function loadPosts() {
     if (!userInfo?.can_view_posts) {
       posts = [];
+      comments = {};
+      likecount = {};
       postsMessage = 'You do not have permission to view these posts.';
       return;
     }
+
     try {
-      posts = await fetchJson(withViewer(`/api/users/${userId}/posts`));
+      const feedData = await fetchJson(`${API_BASE}/api/posts`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+
+      const visiblePosts = Array.isArray(feedData?.posts) ? feedData.posts : [];
+      posts = visiblePosts.filter((post) => post.user_id === userId);
+      comments = feedData?.comments || {};
+      likecount = feedData?.reactionStats || {};
       postsMessage = posts.length ? '' : 'No posts yet.';
     } catch (error) {
       posts = [];
+      comments = {};
+      likecount = {};
       postsMessage = error instanceof Error ? error.message : 'Unable to load posts';
     }
   }
@@ -263,15 +298,186 @@
   function avatarUrl(path) {
     return path ? `${API_BASE}${path}` : defaultprofile;
   }
-  let userFollowingState = '';
+
+  /**
+   * @param {string} path
+   */
+  function assetUrl(path) {
+    return `${API_BASE}${path}`;
+  }
+
   function followButtonLabel() {
     if (userInfo?.follow_request_pending) return (userFollowingState = 'Cancel Request');
     if (userInfo?.is_following) return (userFollowingState = 'Unfollow');
     return userInfo?.is_private ? (userFollowingState = 'Request Follow') : (userFollowingState = 'Follow');
   }
+
+  /**
+   * @param {string | number | Date} date
+   * @param {'post' | 'comment'} src
+   */
+  function formatDate(date, src) {
+    const d = new Date(date);
+
+    if (Number.isNaN(d.getTime())) {
+      return String(date);
+    }
+
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = months[d.getMonth()];
+    const day = d.getDate();
+    const hours =
+      src === 'comment' ? String(d.getHours()).padStart(2, '0') : String((d.getHours() + 23) % 24).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+
+    return `${month} ${day} ${hours}:${minutes}`;
+  }
+
+  /**
+   * @param {string} id
+   */
+  function showComments(id) {
+    postId = id;
+    showCommentsState = true;
+  }
+
+  function hideComments() {
+    showCommentsState = false;
+    comment = '';
+    commentImageFile = null;
+    if (commentFileInput) {
+      commentFileInput.value = '';
+    }
+  }
+
+  async function handelComment() {
+    const formData = new FormData();
+    formData.append('comment', comment);
+    formData.append('postId', postId);
+    if (commentImageFile) {
+      formData.append('choose-file', commentImageFile);
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/api/add-comment`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+
+      if (!res.ok) {
+        showFailMessage(data?.error ?? 'Could not add comment');
+        return;
+      }
+
+      await loadPosts();
+      comment = '';
+      commentImageFile = null;
+      if (commentFileInput) commentFileInput.value = '';
+      showSuccessMessage('Comment added successfully');
+    } catch (error) {
+      console.error('comment error:', error);
+      showFailMessage('Could not add comment');
+    }
+  }
+
+  /**
+   * @param {string} id
+   */
+  async function handelLikes(id) {
+    const params = new URLSearchParams();
+    params.append('postId', id);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/like-post`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString(),
+        credentials: 'include',
+      });
+
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+
+      if (!res.ok) {
+        showFailMessage(data?.error ?? 'Could not update like');
+        return;
+      }
+
+      await loadPosts();
+    } catch (error) {
+      console.error('like error:', error);
+      showFailMessage('Could not update like');
+    }
+  }
+
+  /**
+   * @param {string} targetPostId
+   */
+  function isLiked(targetPostId) {
+    const postLikes = likecount[targetPostId] || [];
+    return postLikes.some((like) => like.userid === currentUserId);
+  }
+
+  /**
+   * @param {string} message
+   */
+  function showSuccessMessage(message) {
+    successMessage = message;
+    successMessageState = true;
+
+    setTimeout(() => {
+      successMessageState = false;
+    }, 3000);
+  }
+
+  /**
+   * @param {string} message
+   */
+  function showFailMessage(message) {
+    failMessage = message;
+    failMessageState = true;
+
+    setTimeout(() => {
+      failMessageState = false;
+    }, 3000);
+  }
+
+  function closeSuccessMessage() {
+    successMessageState = false;
+  }
+
+  function closeFailMessage() {
+    failMessageState = false;
+  }
 </script>
 
 <Header />
+
+{#if successMessageState}
+  <div class="success-message">
+    <p>{successMessage}</p>
+    <button on:click={closeSuccessMessage}>Close</button>
+  </div>
+{/if}
+
+{#if failMessageState}
+  <div class="fail-message">
+    <p>{failMessage}</p>
+    <button on:click={closeFailMessage}>Close</button>
+  </div>
+{/if}
 
 <main>
   <div class="page-shell">
@@ -371,18 +577,43 @@
         {#if activeTab === 'posts'}
           <div class="tab-content">
             {#if posts.length}
-              {#each posts as post}
-                <article class="list-card">
-                  <div class="list-head">
-                    <span class="post-privacy">{post.privacy}</span>
-                    <span>{post.created_at}</span>
+              {#each posts as post (post.id)}
+                <article class="feed-post">
+                  <div class="feed-post-head">
+                    <div class="feed-owner-block">
+                      <img src={post.avatar_path ? assetUrl(post.avatar_path) : defaultprofile} alt="Post owner avatar" class="feed-owner-avatar" />
+                      <div class="feed-owner-copy">
+                        <p class="feed-owner-name">{post.firstname} {post.lastname}</p>
+                        <div class="feed-post-meta">
+                          <span>{formatDate(post.created_at, 'post')}</span>
+                          <span class="meta-dot">•</span>
+                          <span class="post-privacy">{post.privacy}</span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  {#if post.content}
-                    <p>{post.content}</p>
-                  {/if}
+
                   {#if post.image_path}
-                    <img src={avatarUrl(post.image_path)} alt="Post attachment" class="post-image" />
+                    <div class="feed-image-shell">
+                      <img src={assetUrl(post.image_path)} alt="Post attachment" class="feed-post-image" />
+                    </div>
                   {/if}
+
+                  {#if post.content}
+                    <div class="feed-post-content">{post.content}</div>
+                  {/if}
+
+                  <div class="feed-post-actions">
+                    <button class="action-button" on:click={() => handelLikes(post.id)}>
+                      <img src={isLiked(post.id) ? redLikes : likes} alt="likes icon" />
+                      <span class="action-count">{(likecount[post.id] || []).length}</span>
+                    </button>
+
+                    <button class="action-button" on:click={() => showComments(post.id)}>
+                      <img src={commentsIcon} alt="comments icon" />
+                      <span class="action-count">{(comments[post.id] || []).length}</span>
+                    </button>
+                  </div>
                 </article>
               {/each}
             {:else}
@@ -433,6 +664,52 @@
       </section>
     {/if}
   </div>
+
+  {#if showCommentsState}
+    <div class="comments-overlay">
+      <div class="comments-panel">
+        <div class="comments-panel-head">
+          <h2>Comments</h2>
+          <button class="close-comments-button" on:click={hideComments}>Close</button>
+        </div>
+
+        <div class="comments-list">
+          {#if (comments[postId] || []).length}
+            {#each comments[postId] || [] as commentFromAllComments}
+              <div class="comment-row">
+                <img class="comment-avatar" src={defaultprofile} alt="Comment user avatar" />
+                <div class="comment-body">
+                  <div class="comment-head">
+                    <span class="comment-author">{commentFromAllComments.author_name}</span>
+                    <span class="comment-date">{formatDate(commentFromAllComments.created_at, 'comment')}</span>
+                  </div>
+                  <div class="comment-content">{commentFromAllComments.content}</div>
+                  {#if commentFromAllComments.image_path}
+                    <img class="comment-attachment" src={assetUrl(commentFromAllComments.image_path)} alt="Comment attachment" />
+                  {/if}
+                </div>
+              </div>
+            {/each}
+          {:else}
+            <p class="empty-state comments-empty">No comments yet.</p>
+          {/if}
+        </div>
+
+        <div class="comment-composer">
+          <textarea placeholder="Write your comment..." maxlength="200" bind:value={comment}></textarea>
+          <input type="file" id="comment-file" bind:this={commentFileInput} accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" on:change={(event) => (commentImageFile = event.currentTarget.files?.[0] ?? null)} />
+          <div class="comment-composer-actions">
+            <label for="comment-file" class="comment-upload-label">
+              {commentImageFile ? commentImageFile.name : 'Attach Image'}
+            </label>
+            <button on:click={handelComment} disabled={!comment.trim()}>
+              Add Comment
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  {/if}
 </main>
 
 <style>
@@ -445,6 +722,46 @@
     min-height: 100vh;
     padding: 24px 28px 32px;
     color: #0f172a;
+  }
+
+  .success-message,
+  .fail-message {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 120;
+    min-width: 280px;
+    max-width: min(92vw, 360px);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border: 1px solid #d8ebde;
+    background: #effff3;
+    color: #155724;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  }
+
+  .fail-message {
+    background: #fff1f2;
+    color: #9f1239;
+    border-color: #fecdd3;
+  }
+
+  .success-message p,
+  .fail-message p {
+    margin: 0;
+  }
+
+  .success-message button,
+  .fail-message button {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
+    cursor: pointer;
   }
 
   .page-shell {
@@ -684,7 +1001,7 @@
 
   .tab-content {
     display: grid;
-    gap: 14px;
+    gap: 16px;
   }
 
   .list-card {
@@ -696,13 +1013,56 @@
     text-decoration: none;
   }
 
-  .list-head {
+  .feed-post {
+    border-radius: 24px;
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    padding: 20px 22px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.04);
+  }
+
+  .feed-post-head {
+    padding-bottom: 18px;
+    border-bottom: 1px solid #edf0f4;
+  }
+
+  .feed-owner-block {
     display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 10px;
-    color: #64748b;
-    font-size: 0.9rem;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .feed-owner-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #eef2f7;
+  }
+
+  .feed-owner-copy {
+    min-width: 0;
+  }
+
+  .feed-owner-name {
+    margin: 0;
+    font-size: 19px;
+    color: #181c1d;
+    font-weight: 700;
+  }
+
+  .feed-post-meta {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    color: #5f6b7c;
+    font-size: 14px;
+  }
+
+  .meta-dot {
+    line-height: 1;
   }
 
   .post-privacy {
@@ -710,12 +1070,55 @@
     font-weight: 700;
   }
 
-  .post-image {
-    margin-top: 12px;
-    width: 100%;
-    max-height: 340px;
-    object-fit: cover;
+  .feed-image-shell {
+    margin-top: 18px;
+    overflow: hidden;
     border-radius: 18px;
+    background: #f8fafc;
+  }
+
+  .feed-post-image {
+    width: 100%;
+    max-height: 600px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .feed-post-content {
+    margin-top: 20px;
+    font-size: 20px;
+    line-height: 1.6;
+    color: #111827;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .feed-post-actions {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #edf0f4;
+    display: flex;
+    gap: 28px;
+  }
+
+  .action-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .action-button img {
+    width: 28px;
+    opacity: 0.8;
+  }
+
+  .action-count {
+    font-size: 18px;
+    color: #4b5563;
   }
 
   .user-row {
@@ -741,6 +1144,183 @@
     padding: 24px 12px;
     text-align: center;
     color: #64748b;
+  }
+
+  .comments-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.18);
+    padding: 24px;
+  }
+
+  .comments-panel {
+    width: min(760px, 100%);
+    max-height: min(80vh, 900px);
+    background: #fff;
+    border-radius: 24px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.18);
+  }
+
+  .comments-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px;
+    border-bottom: 1px solid #edf0f4;
+  }
+
+  .comments-panel-head h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .close-comments-button {
+    border: none;
+    border-radius: 10px;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 10px 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .comments-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 22px 0;
+  }
+
+  .comment-row {
+    display: flex;
+    gap: 14px;
+    padding: 18px 0;
+    border-bottom: 1px solid #edf0f4;
+  }
+
+  .comment-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .comment-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .comment-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+
+  .comment-author {
+    font-size: 15px;
+    font-weight: 700;
+    color: #181c1d;
+  }
+
+  .comment-date {
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  .comment-content {
+    font-size: 16px;
+    line-height: 1.5;
+    color: #111827;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  .comment-attachment {
+    max-width: 100%;
+    max-height: 300px;
+    margin-top: 12px;
+    border-radius: 12px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .comments-empty {
+    padding-top: 28px;
+  }
+
+  .comment-composer {
+    padding: 18px 22px 22px;
+    border-top: 1px solid #edf0f4;
+    background: #fff;
+  }
+
+  .comment-composer textarea {
+    width: 100%;
+    min-height: 110px;
+    max-height: 220px;
+    resize: vertical;
+    border: none;
+    border-radius: 16px;
+    background: #f8fafc;
+    padding: 14px;
+    color: #0f172a;
+    font: inherit;
+    box-sizing: border-box;
+  }
+
+  .comment-composer textarea:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(203, 213, 225, 0.65);
+  }
+
+  .comment-composer input[type='file'] {
+    display: none;
+  }
+
+  .comment-composer-actions {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .comment-upload-label {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #f1f5f9;
+    color: #334155;
+    cursor: pointer;
+  }
+
+  .comment-composer-actions button {
+    border: none;
+    border-radius: 12px;
+    background: #111129;
+    color: #fff;
+    font-weight: 700;
+    padding: 11px 16px;
+    cursor: pointer;
+  }
+
+  .comment-composer-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
   }
 
   @media (max-width: 860px) {
@@ -769,6 +1349,18 @@
       width: 110px;
       height: 110px;
     }
+
+    .feed-post {
+      padding: 18px;
+    }
+
+    .feed-post-content {
+      font-size: 18px;
+    }
+
+    .comments-overlay {
+      padding: 16px;
+    }
   }
 
   @media (max-width: 560px) {
@@ -791,6 +1383,48 @@
     .extra {
       flex-direction: column;
       gap: 10px;
+    }
+
+    .feed-owner-avatar {
+      width: 52px;
+      height: 52px;
+    }
+
+    .feed-owner-name {
+      font-size: 17px;
+    }
+
+    .feed-post-actions {
+      gap: 20px;
+    }
+
+    .action-button img {
+      width: 24px;
+    }
+
+    .action-count {
+      font-size: 16px;
+    }
+
+    .comments-overlay {
+      padding: 0;
+    }
+
+    .comments-panel {
+      width: 100%;
+      max-height: 100vh;
+      height: 100vh;
+      border-radius: 0;
+    }
+
+    .comment-composer-actions {
+      align-items: stretch;
+    }
+
+    .comment-upload-label,
+    .comment-composer-actions button {
+      width: 100%;
+      text-align: center;
     }
   }
 </style>
