@@ -27,6 +27,7 @@ type ClientsHub struct {
 	UpdateUi       chan []byte
 	GetOnlineUsers chan chan []string
 	Onlinemap      map[string]int
+	Logout         chan *Client
 }
 
 type Client struct {
@@ -236,6 +237,13 @@ func (h *ClientsHub) Run() {
 			}
 
 			response <- users
+		case client := <-h.Logout:
+			for c := range h.Clients {
+				if c.ID == client.ID {
+					c.friends=client.friends
+					c.Conn.Close()
+				}
+			}
 		case message := <-h.Broadcast:
 			var MessageAsJson structs.Message
 			json.Unmarshal(message, &MessageAsJson)

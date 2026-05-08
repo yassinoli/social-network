@@ -300,7 +300,12 @@ func (app *App) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-
+	userID, ok := r.Context().Value(idG).(string)
+	if !ok {
+		SendResponceStatus(w, http.StatusInternalServerError, "server")
+		fmt.Println("User not found in context")
+		return
+	}
 	// Get session token from cookie
 	cookie, err := r.Cookie("session_token")
 	if err != nil {
@@ -318,7 +323,12 @@ func (app *App) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to logout"})
 		return
 	}
+	friends, err := ExtractUserFolowingAndFollowers(app, userID)
 
+	if err != nil {
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to logout"})
+		return
+	}
 	clearedCookie := &http.Cookie{
 		Name:     "session_token",
 		Value:    "",
@@ -331,6 +341,10 @@ func (app *App) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 
 	http.SetCookie(w, clearedCookie)
 
+	app.Hub.Logout <- &Client{
+		ID: userID,
+		friends: friends,
+	}
 	helpers.WriteJSON(w, http.StatusOK, map[string]string{
 		"message": "Logout successful",
 	})
