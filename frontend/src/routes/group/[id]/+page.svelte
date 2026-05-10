@@ -1160,7 +1160,7 @@
               <div class="member-card">
                 <div class="identity-block">
                   {#if user.avatar}
-                    <img class="avatar-image" src={user.avatar} alt={user.first_name || 'Member'} />
+                    <img class="avatar-image" src={"http://localhost:8080/" + user.avatar} alt={user.first_name || 'Member'} />
                   {:else}
                     <div class="avatar-fallback">{initialsFor(user.first_name)}</div>
                   {/if}

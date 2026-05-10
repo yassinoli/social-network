@@ -303,7 +303,7 @@
    * @param {string} path
    */
   function assetUrl(path) {
-    return `${API_BASE}${path}`;
+    return `${API_BASE}/${path}`;
   }
 
   function followButtonLabel() {
@@ -326,8 +326,7 @@
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const month = months[d.getMonth()];
     const day = d.getDate();
-    const hours =
-      src === 'comment' ? String(d.getHours()).padStart(2, '0') : String((d.getHours() + 23) % 24).padStart(2, '0');
+    const hours = src === 'comment' ? String(d.getHours()).padStart(2, '0') : String((d.getHours() + 23) % 24).padStart(2, '0');
     const minutes = String(d.getMinutes()).padStart(2, '0');
 
     return `${month} ${day} ${hours}:${minutes}`;
@@ -702,9 +701,7 @@
             <label for="comment-file" class="comment-upload-label">
               {commentImageFile ? commentImageFile.name : 'Attach Image'}
             </label>
-            <button on:click={handelComment} disabled={!comment.trim()}>
-              Add Comment
-            </button>
+            <button on:click={handelComment} disabled={!comment.trim()}> Add Comment </button>
           </div>
         </div>
       </div>
