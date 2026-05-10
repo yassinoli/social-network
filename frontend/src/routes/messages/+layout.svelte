@@ -38,7 +38,6 @@
    */
   function InputDeviceInfo(e) {
     search.set(e.currentTarget.value);
-    console.log($search);
   }
 </script>
 

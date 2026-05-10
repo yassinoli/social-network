@@ -92,6 +92,26 @@ func (app *App) AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Reques
 		})
 		return
 	}
+	user1, err := ExtractUserFolowingAndFollowers(app, requesterID)
+	if err != nil {
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to unfollow user"})
+		return
+	}
+	user2, err := ExtractUserFolowingAndFollowers(app, targetUserID)
+	if err != nil {
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to unfollow user"})
+		return
+	}
+	arr := []*Client{}
+	arr = append(arr, &Client{
+		ID:      requesterID,
+		friends: user1,
+	})
+	arr = append(arr, &Client{
+		ID:      targetUserID,
+		friends: user2,
+	})
+	app.Hub.UpdateList <- arr
 
 	helpers.WriteJSON(w, http.StatusOK, map[string]any{
 		"message":      "Follow request accepted",
@@ -216,6 +236,26 @@ func (app *App) followUser(w http.ResponseWriter, r *http.Request) {
 		WHERE follower_id = ? AND following_id = ?
 	`, viewerID, targetUserID)
 
+	user1, err := ExtractUserFolowingAndFollowers(app, viewerID)
+	if err != nil {
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to unfollow user"})
+		return
+	}
+	user2, err := ExtractUserFolowingAndFollowers(app, targetUserID)
+	if err != nil {
+		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{"message": "Failed to unfollow user"})
+		return
+	}
+	arr := []*Client{}
+	arr = append(arr, &Client{
+		ID:      viewerID,
+		friends: user1,
+	})
+	arr = append(arr, &Client{
+		ID:      targetUserID,
+		friends: user2,
+	})
+	app.Hub.UpdateList <- arr
 	helpers.WriteJSON(w, http.StatusOK, map[string]any{
 		"message":                "Now following user",
 		"is_following":           true,

@@ -54,6 +54,7 @@ func main() {
 		GetOnlineUsers: make(chan chan []string),
 		Onlinemap:      make(map[string]int),
 		Logout:         make(chan *handlers.Client),
+		UpdateList:     make(chan []*handlers.Client),
 	}
 
 	// init app with all those structs

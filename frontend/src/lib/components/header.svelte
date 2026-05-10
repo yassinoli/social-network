@@ -333,7 +333,6 @@
         console.log('close ws');
       };
       ws.onmessage = (event) => {
-        console.log('ws message:', event.data);
         const msg = JSON.parse(event.data);
         switch (msg.type) {
           case 'private':

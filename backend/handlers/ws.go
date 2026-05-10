@@ -28,6 +28,7 @@ type ClientsHub struct {
 	GetOnlineUsers chan chan []string
 	Onlinemap      map[string]int
 	Logout         chan *Client
+	UpdateList     chan []*Client
 }
 
 type Client struct {
@@ -240,10 +241,22 @@ func (h *ClientsHub) Run() {
 		case client := <-h.Logout:
 			for c := range h.Clients {
 				if c.ID == client.ID {
-					c.friends=client.friends
+					c.friends = client.friends
 					c.Conn.Close()
 				}
 			}
+		case clientUpdate := <-h.UpdateList:
+			for c := range h.Clients {
+				if c.ID == clientUpdate[0].ID || c.ID == clientUpdate[1].ID {
+					if c.ID == clientUpdate[0].ID {
+						c.friends = clientUpdate[0].friends
+					} else {
+						c.friends = clientUpdate[1].friends
+					}
+
+				}
+			}
+
 		case message := <-h.Broadcast:
 			var MessageAsJson structs.Message
 			json.Unmarshal(message, &MessageAsJson)
