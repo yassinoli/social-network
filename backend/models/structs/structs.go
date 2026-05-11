@@ -61,6 +61,7 @@ type Comment struct {
 	Content      string  `json:"content"`
 	ImagePath    *string `json:"image_path"`
 	CreationDate string  `json:"created_at"`
+	AvatarPath   *string `json:"avatar_path"`
 }
 
 type ApiError struct {

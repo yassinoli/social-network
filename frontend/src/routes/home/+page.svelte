@@ -524,8 +524,8 @@
         <button class="close-comments-body" on:click={hideComments}>Close</button>
         {#each comments[postId] || [] as commentFromAllComments}
           <div class="comment">
-            {#if commentFromAllComments.image_path}
-              <img class="avatar" src={`http://localhost:8080/${commentFromAllComments.image_path}`} alt="User" />
+            {#if commentFromAllComments.avatar_path}
+              <img class="avatar" src={`http://localhost:8080/${commentFromAllComments.avatar_path}`} alt="User" />
             {:else}
               <img class="avatar" src={defaultAvatar} alt="User" />
             {/if}
