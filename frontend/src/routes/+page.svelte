@@ -2,8 +2,8 @@
   import { goto } from '$app/navigation';
 
   // just random default values for easier testing
-  let email = 'mr.haydar.mostafa@gmail.com';
-  let password = '12345678A';
+  let email = '';
+  let password = '';
   let error = { email: '', password: '' };
 
   async function handleSubmit() {
