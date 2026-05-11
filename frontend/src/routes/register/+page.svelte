@@ -22,6 +22,7 @@
     email: '',
     password: '',
     nickname: '',
+    about_me: '',
   };
 
   function resetMessages() {
@@ -37,18 +38,20 @@
       email: '',
       password: '',
       nickname: '',
+      about_me: '',
+
     };
 
     if (!First_Name || First_Name.trim() === '') {
       errors.first_name = 'First Name is required';
-    } else if (!/^[a-zA-Z]{2,}$/.test(First_Name.trim())) {
-      errors.first_name = 'First Name must be at least 2 letters (no numbers)';
+    } else if (!/^[a-zA-Z\s]{2,20}$/.test(First_Name.trim())) {
+      errors.first_name = 'First Name must be between 2 and 20 letters (no numbers)';
     }
 
     if (!Last_Name || Last_Name.trim() === '') {
       errors.last_name = 'Last Name is required';
-    } else if (!/^[a-zA-Z]{2,}$/.test(Last_Name.trim())) {
-      errors.last_name = 'Last Name must be at least 2 letters (no numbers)';
+    } else if (!/^[a-zA-Z\s]{2,20}$/.test(Last_Name.trim())) {
+      errors.last_name = 'Last Name must be between 2 and 20 letters (no numbers)';
     }
 
     if (!Date_of_Birth) {
@@ -65,6 +68,8 @@
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email || email.trim() === '') {
       errors.email = 'Email is required';
+    }else if (email.trim().length > 50) {
+      errors.email = 'Email must be less than 50 characters';
     } else if (!emailRegex.test(email.trim())) {
       errors.email = 'Email format is invalid';
     }
@@ -77,6 +82,12 @@
       errors.password = 'Must include at least one uppercase letter';
     } else if (!/[0-9]/.test(password)) {
       errors.password = 'Must include at least one number';
+    }
+    if (Nickname && !/^[a-zA-Z0-9_]{2,15}$/.test(Nickname.trim())) {
+      errors.nickname = 'Nickname must be 2-15 characters';
+    }
+    if (About_Me.trim().length > 200) {
+      errors.about_me = 'About Me cannot exceed 200 characters';
     }
 
     return !Object.values(errors).some((entry) => entry !== '');
@@ -155,6 +166,7 @@
         email: '',
         password: '',
         nickname: '',
+        about_me: '',
       };
       setTimeout(() => {
         goto(`./`);
@@ -180,21 +192,21 @@
     <form on:submit|preventDefault={handleSubmit}>
       <div>
         <label for="first-name">First Name *</label>
-        <input id="first-name" type="text" placeholder="First Name" bind:value={First_Name} />
+        <input id="first-name" type="text" maxlength="20" placeholder="First Name" bind:value={First_Name} />
         {#if errors.first_name}
           <small style="color:red">{errors.first_name}</small>
         {/if}
       </div>
       <div>
         <label for="last-name">Last Name *</label>
-        <input id="last-name" type="text" placeholder="Last Name" bind:value={Last_Name} />
+        <input id="last-name" type="text" maxlength="20" placeholder="Last Name" bind:value={Last_Name} />
         {#if errors.last_name}
           <small style="color:red">{errors.last_name}</small>
         {/if}
       </div>
       <div>
         <label for="email">Email *</label>
-        <input id="email" type="email" placeholder="Email" bind:value={email} />
+        <input id="email" type="email" maxlength="50" placeholder="Email" bind:value={email} />
         {#if errors.email}
           <small style="color:red">{errors.email}</small>
         {/if}
@@ -215,7 +227,7 @@
       </div>
       <div>
         <label for="nickname">Nickname</label>
-        <input id="nickname" type="text" placeholder="Nickname" bind:value={Nickname} />
+        <input id="nickname" maxlength="15" type="text" placeholder="Nickname" bind:value={Nickname} />
         {#if errors.nickname}
           <small style="color:red">{errors.nickname}</small>
         {/if}
@@ -234,7 +246,10 @@
 
       <div>
         <label for="about-me">About Me</label>
-        <textarea id="about-me" placeholder="About Me" bind:value={About_Me}></textarea>
+        <textarea id="about-me" maxlength="200" placeholder="About Me" bind:value={About_Me}></textarea>
+        {#if errors.about_me}
+          <small style="color:red">{errors.about_me}</small>
+        {/if}
       </div>
 
       {#if submitError}

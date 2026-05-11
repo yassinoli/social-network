@@ -191,16 +191,16 @@ func (app *App) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	req.FirstName = strings.TrimSpace(req.FirstName)
 	if req.FirstName == "" {
 		errors["first_name"] = "First Name is required"
-	} else if match, _ := regexp.MatchString(`^[a-zA-Z]{2,}$`, req.FirstName); !match {
-		errors["first_name"] = "First Name must be at least 2 letters (no numbers)"
+	} else if match, _ := regexp.MatchString(`^[a-zA-Z\s]{2,20}$`, req.FirstName); !match {
+		errors["first_name"] = "First Name must be between 2 and 20 letters (no numbers)"
 	}
 
 	// Last Name
 	req.LastName = strings.TrimSpace(req.LastName)
 	if req.LastName == "" {
 		errors["last_name"] = "Last Name is required"
-	} else if match, _ := regexp.MatchString(`^[a-zA-Z]{2,}$`, req.LastName); !match {
-		errors["last_name"] = "Last Name must be at least 2 letters (no numbers)"
+	} else if match, _ := regexp.MatchString(`^[a-zA-Z\s]{2,20}$`, req.LastName); !match {
+		errors["last_name"] = "Last Name must be between 2 and 20 letters (no numbers)"
 	}
 
 	// Date of Birth
@@ -220,7 +220,9 @@ func (app *App) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
 	if req.Email == "" {
 		errors["email"] = "Email is required"
-	} else if !emailRegex.MatchString(req.Email) {
+	} else if len(req.Email) > 50 {
+		errors["email"] = "Email must be less than 50 characters"
+	}else if !emailRegex.MatchString(req.Email) {
 		errors["email"] = "Email format is invalid"
 	}
 
@@ -239,7 +241,17 @@ func (app *App) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req.Nickname = strings.TrimSpace(req.Nickname)
+	if req.Nickname != "" {
+	if len(req.Nickname) < 2 || len(req.Nickname) > 15 {
+		errors["nickname"] = "Nickname must be between 2 and 15 characters"
+	} else if match, _ := regexp.MatchString(`^[a-zA-Z0-9_]+$`, req.Nickname); !match {
+		errors["nickname"] = "Nickname can only contain letters, numbers, and underscores"
+	}
+}
 	req.AboutMe = strings.TrimSpace(req.AboutMe)
+	if req.AboutMe != "" && len(req.AboutMe) > 200 {
+		errors["about_me"] = "About Me cannot exceed 200 characters"
+	}
 
 	// If errors exist -> return them
 	if len(errors) > 0 {
