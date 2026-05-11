@@ -1205,14 +1205,6 @@
     border-bottom: 1px solid #edf0f4;
   }
 
-  .comment-avatar {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    object-fit: cover;
-    flex-shrink: 0;
-  }
-
   .comment-body {
     flex: 1;
     min-width: 0;

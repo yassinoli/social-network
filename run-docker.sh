@@ -9,9 +9,6 @@ FRONTEND_IMAGE="social-network-frontend"
 BACKEND_CONTAINER="social-network-backend"
 FRONTEND_CONTAINER="social-network-frontend"
 
-echo "Creating docker network if needed..."
-docker network inspect "$NETWORK_NAME" >/dev/null 2>&1 || docker network create "$NETWORK_NAME" >/dev/null
-
 echo "Stopping old containers if they exist..."
 docker rm -f "$BACKEND_CONTAINER" "$FRONTEND_CONTAINER" >/dev/null 2>&1 || true
 
@@ -24,14 +21,12 @@ docker build -t "$FRONTEND_IMAGE" "$ROOT_DIR/frontend"
 echo "Starting backend on http://localhost:8080 ..."
 docker run -d \
   --name "$BACKEND_CONTAINER" \
-  --network "$NETWORK_NAME" \
   -p 8080:8080 \
   "$BACKEND_IMAGE"
 
 echo "Starting frontend on http://localhost:5173 ..."
-docker run -d \
+docker run \
   --name "$FRONTEND_CONTAINER" \
-  --network "$NETWORK_NAME" \
   -p 5173:5173 \
   "$FRONTEND_IMAGE"
 

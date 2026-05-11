@@ -462,30 +462,33 @@ func (app *App) getCommentsByPostIDFromComment(commentID string, userID string) 
 }
 
 func (app *App) GroupsHandler(w http.ResponseWriter, r *http.Request) {
+	fmt.Print("im here inside the groups handler")
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-
+	fmt.Println("1")
 	if r.Method != http.MethodGet {
 		fmt.Println("Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-
+	fmt.Println("2")
 	userID := r.Context().Value(idG).(string)
 
+	fmt.Println("3")
 	myGroups, err := app.GetUserGroups(userID)
 	if err != nil {
 		fmt.Println("Failed to fetch your groups", http.StatusInternalServerError)
 		return
 	}
-
+	fmt.Println("4")
 	allGroups, err := app.getAllGroups()
 	if err != nil {
 		fmt.Println("Failed to fetch groups", http.StatusInternalServerError)
 		return
 	}
+	fmt.Println("5")
 	_ = json.NewEncoder(w).Encode(map[string][]structs.Group{
 		"myGroups":  myGroups,
 		"allGroups": allGroups,

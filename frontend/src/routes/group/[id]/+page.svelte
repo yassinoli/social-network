@@ -3,14 +3,49 @@
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
   import Header from '$lib/components/header.svelte';
+  import { error } from '@sveltejs/kit';
 
-  export let data;
-
+  // export let data;
+  // let data;
   $: groupId = $page.params.id;
-  let group = data.grp;
+  let group = {};
   let activeTab = 'posts';
+
+  async function load(groupId = $page.params.id) {
+    try {
+      const res = await fetch(`http://localhost:8080/api/group/${groupId}`, {
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        error(res.status, { message: 'Failed to fetch group data' });
+      }
+
+      const grp = await res.json();
+      if (grp.error) {
+        throw new Error(grp.error || 'Error fetching group');
+      }
+      group = grp;
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  onMount(() => {
+    load();
+  });
+
+  /**
+   * @type {any[] | null | undefined}
+   */
   let posts = [];
+  /**
+   * @type {any[] | null | undefined}
+   */
   let events = [];
+  /**
+   * @type {any[] | null | undefined}
+   */
   let users = [];
   let loadingPosts = false;
   let loadingEvents = false;
@@ -28,7 +63,13 @@
   let postText = '';
   let postImage = '';
   let postImageName = '';
+  /**
+   * @type {any[] | null | undefined}
+   */
   let joinRequests = [];
+  /**
+   * @type {any[] | null | undefined}
+   */
   let inviteCandidates = [];
   let inviteSearch = '';
   let openComments = {};
@@ -41,21 +82,21 @@
   let eventDate = '';
 
   const reactionOptions = [
-    { type: 'like', label:'☝️' , counter: group.userReaction === 'like' ? (group.reactions?.find((r) => r.type === 'like')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'like')?.count || 0 },
-    { type: 'love', label: '😍' , counter: group.userReaction === 'love' ? (group.reactions?.find((r) => r.type === 'love')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'love')?.count || 0 },
-    { type: 'haha', label: '😂' , counter: group.userReaction === 'haha' ? (group.reactions?.find((r) => r.type === 'haha')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'haha')?.count || 0 },
-    { type: 'wow', label: '😲' , counter: group.userReaction === 'wow' ? (group.reactions?.find((r) => r.type === 'wow')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'wow')?.count || 0 },
-    { type: 'sad', label: '😢' , counter: group.userReaction === 'sad' ? (group.reactions?.find((r) => r.type === 'sad')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'sad')?.count || 0 },
-    { type: 'angry', label: '😠' , counter: group.userReaction === 'angry' ? (group.reactions?.find((r) => r.type === 'angry')?.count || 0) + 1 : group.reactions?.find((r) => r.type === 'angry')?.count || 0 },
+    { type: 'like', label: '☝️', counter: group.userReaction === 'like' ? (group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'like')?.count || 0) + 1 : group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'like')?.count || 0 },
+    { type: 'love', label: '😍', counter: group.userReaction === 'love' ? (group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'love')?.count || 0) + 1 : group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'love')?.count || 0 },
+    { type: 'haha', label: '😂', counter: group.userReaction === 'haha' ? (group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'haha')?.count || 0) + 1 : group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'haha')?.count || 0 },
+    { type: 'wow', label: '😲', counter: group.userReaction === 'wow' ? (group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'wow')?.count || 0) + 1 : group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'wow')?.count || 0 },
+    { type: 'sad', label: '😢', counter: group.userReaction === 'sad' ? (group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'sad')?.count || 0) + 1 : group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'sad')?.count || 0 },
+    { type: 'angry', label: '😠', counter: group.userReaction === 'angry' ? (group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'angry')?.count || 0) + 1 : group.reactions?.find((/** @type {{ type: string; }} */ r) => r.type === 'angry')?.count || 0 },
   ];
 
   $: joinButtonLabel = group.isMember ? 'Joined' : group.requesting ? 'Decline Join Request' : 'Request Join';
   $: isAdmin = group.userRole === 'Admin';
   $: memberLabel = `${group.members || 0} ${(group.members || 0) === 1 ? 'member' : 'members'}`;
-  $: visibleMembers = users.slice(0, 5);
-  $: visibleEvents = events.slice(0, 3);
+  $: visibleMembers = users?.slice(0, 5);
+  $: visibleEvents = events?.slice(0, 3);
   $: recentActivity = posts
-    .flatMap((post) => {
+    ?.flatMap((post) => {
       const items = [
         {
           id: `post-${post.id}`,
@@ -85,12 +126,18 @@
     return headers;
   }
 
+  /**
+   * @param {any} value
+   */
   function toTimestamp(value) {
     if (!value) return 0;
     const parsed = new Date(String(value).trim());
     return Number.isNaN(parsed.getTime()) ? 0 : parsed.getTime();
   }
 
+  /**
+   * @param {any} value
+   */
   function formatDateTime(value) {
     if (!value) return '';
     const raw = String(value).trim();
@@ -112,6 +159,9 @@
     return `${y}-${m}-${d} ${h}:${min}`;
   }
 
+  /**
+   * @param {any} value
+   */
   function formatRelativeTime(value) {
     const timestamp = toTimestamp(value);
     if (!timestamp) return formatDateTime(value);
@@ -149,6 +199,10 @@
     return parts.map((part) => part[0].toUpperCase()).join('');
   }
 
+  /**
+   * @param {any} value
+   * @param {number} maxLength
+   */
   function truncateText(value, maxLength = 90) {
     const text = String(value || '').trim();
     if (!text) return '';
@@ -288,6 +342,9 @@
     }
   }
 
+  /**
+   * @param {any} userId
+   */
   async function inviteUser(userId) {
     invitingUsers = { ...invitingUsers, [userId]: true };
     try {
@@ -307,7 +364,7 @@
         throw new Error(await res.text());
       }
 
-      inviteCandidates = inviteCandidates.filter((candidate) => candidate.userId !== userId);
+      inviteCandidates = inviteCandidates?.filter((candidate) => candidate.userId !== userId);
     } catch (error) {
       console.error(error);
       alert('Could not send invitation.');
@@ -316,6 +373,10 @@
     }
   }
 
+  /**
+   * @param {any} userId
+   * @param {string} decision
+   */
   async function decideJoinRequest(userId, decision) {
     processingJoinRequest = { ...processingJoinRequest, [userId]: true };
     const endpoint = decision === 'accept' ? 'accept' : 'decline';
@@ -334,7 +395,7 @@
         throw new Error(await res.text());
       }
 
-      joinRequests = joinRequests.filter((item) => item.userId !== userId);
+      joinRequests = joinRequests?.filter((item) => item.userId !== userId);
       if (decision === 'accept') {
         await Promise.all([refreshGroup(), fetchUsers()]);
       }
@@ -346,6 +407,9 @@
     }
   }
 
+  /**
+   * @param {string | number} postId
+   */
   function toggleComments(postId) {
     openComments = {
       ...openComments,
@@ -367,8 +431,11 @@
     return /\.(jpe?g|png|gif|webp)$/.test(name);
   }
 
+  /**
+   * @param {any[] | null | undefined} items
+   */
   function formatReactionSummary(items = []) {
-    if (!items.length) return 'No reactions yet';
+    if (!items?.length) return 'No reactions yet';
     return items.map((item) => `${item.type} ${item.count}`).join(' | ');
   }
 
@@ -498,8 +565,11 @@
     }
   }
 
+  /**
+   * @param {string} decision
+   */
   async function decideAllJoinRequests(decision) {
-    if (!joinRequests.length) return;
+    if (!joinRequests?.length) return;
 
     processingBulkRequests = true;
     const endpoint = decision === 'accept' ? 'accept' : 'decline';
@@ -535,6 +605,10 @@
     }
   }
 
+  /**
+   * @param {any} postId
+   * @param {string} reaction
+   */
   async function reactToPost(postId, reaction) {
     if (!group.isMember) {
       alert('You must be an approved member to react.');
@@ -558,7 +632,7 @@
       }
 
       const updatedPost = await res.json();
-      posts = posts.map((post) => (post.id === postId ? updatedPost : post));
+      posts = posts?.map((post) => (post.id === postId ? updatedPost : post));
     } catch (error) {
       console.error(error);
       alert('Could not update the reaction.');
@@ -567,6 +641,9 @@
     }
   }
 
+  /**
+   * @param {string | number} postId
+   */
   async function submitComment(postId) {
     if (!group.isMember) {
       alert('You must be an approved member to comment.');
@@ -593,7 +670,7 @@
       }
 
       const newComment = await res.json();
-      posts = posts.map((post) =>
+      posts = posts?.map((post) =>
         post.id === postId
           ? {
               ...post,
@@ -612,6 +689,11 @@
     }
   }
 
+  /**
+   * @param {string | number} postId
+   * @param {string | number} commentId
+   * @param {string} reaction
+   */
   async function reactToComment(postId, commentId, reaction) {
     if (!group.isMember) {
       alert('You must be an approved member to react.');
@@ -635,11 +717,11 @@
       }
 
       const updatedComment = await res.json();
-      posts = posts.map((post) =>
+      posts = posts?.map((post) =>
         post.id === postId
           ? {
               ...post,
-              comments: (post.comments || []).map((comment) => (comment.id === commentId ? updatedComment : comment)),
+              comments: (post.comments || []).map((/** @type {{ id: string | number; }} */ comment) => (comment.id === commentId ? updatedComment : comment)),
             }
           : post
       );
@@ -693,6 +775,10 @@
     }
   }
 
+  /**
+   * @param {any} eventId
+   * @param {string} responseType
+   */
   async function respondToEvent(eventId, responseType) {
     if (!group.isMember) {
       alert('You must be an approved member to respond to events.');
@@ -715,7 +801,7 @@
       }
 
       const updatedEvent = await res.json();
-      events = events.map((event) => (event.id === eventId ? updatedEvent : event));
+      events = events?.map((event) => (event.id === eventId ? updatedEvent : event));
     } catch (error) {
       console.error(error);
       alert('Could not update event response.');
@@ -724,6 +810,9 @@
     }
   }
 
+  /**
+   * @param {string} tab
+   */
   function setActiveTab(tab) {
     activeTab = tab;
   }
@@ -843,7 +932,7 @@
               <div class="empty-card">
                 <p>Loading posts...</p>
               </div>
-            {:else if posts.length === 0}
+            {:else if posts?.length === 0}
               <div class="empty-card">
                 <p>No posts yet.</p>
               </div>
@@ -957,7 +1046,7 @@
               <h2>Recent Activity</h2>
             </div>
 
-            {#if recentActivity.length === 0}
+            {#if recentActivity?.length === 0}
               <p class="subtle-text">New posts and comments will appear here.</p>
             {:else}
               <div class="activity-list">
@@ -988,7 +1077,7 @@
                 <p class="subtle-text">Type at least 2 letters to search people you can invite.</p>
               {:else if loadingInviteCandidates}
                 <p class="subtle-text">Searching users...</p>
-              {:else if inviteCandidates.length === 0}
+              {:else if inviteCandidates?.length === 0}
                 <p class="subtle-text">No matching users found.</p>
               {:else}
                 <div class="mini-list">
@@ -1024,7 +1113,7 @@
                 <h2>Join Requests</h2>
               </div>
 
-              {#if joinRequests.length > 0}
+              {#if joinRequests?.length > 0}
                 <div class="bulk-actions">
                   <button type="button" class="button button-primary button-inline" disabled={processingBulkRequests} onclick={() => decideAllJoinRequests('accept')}> Accept All </button>
                   <button type="button" class="button button-ghost button-inline danger-button" disabled={processingBulkRequests} onclick={() => decideAllJoinRequests('decline')}> Decline All </button>
@@ -1033,7 +1122,7 @@
 
               {#if loadingJoinRequests}
                 <p class="subtle-text">Loading requests...</p>
-              {:else if joinRequests.length === 0}
+              {:else if joinRequests?.length === 0}
                 <p class="subtle-text">No pending join requests.</p>
               {:else}
                 <div class="mini-list">
@@ -1070,7 +1159,7 @@
 
               {#if loadingEvents}
                 <p class="subtle-text">Loading events...</p>
-              {:else if visibleEvents.length === 0}
+              {:else if visibleEvents?.length === 0}
                 <p class="subtle-text">No upcoming events yet.</p>
               {:else}
                 <div class="mini-list">
@@ -1110,7 +1199,7 @@
             <div class="empty-card">
               <p>Loading events...</p>
             </div>
-          {:else if events.length === 0}
+          {:else if events?.length === 0}
             <div class="empty-card">
               <p>No events yet.</p>
             </div>
@@ -1151,7 +1240,7 @@
             <div class="empty-card">
               <p>Loading members...</p>
             </div>
-          {:else if users.length === 0}
+          {:else if users?.length === 0}
             <div class="empty-card">
               <p>No members found.</p>
             </div>
@@ -1160,7 +1249,7 @@
               <div class="member-card">
                 <div class="identity-block">
                   {#if user.avatar}
-                    <img class="avatar-image" src={"http://localhost:8080/" + user.avatar} alt={user.first_name || 'Member'} />
+                    <img class="avatar-image" src={'http://localhost:8080/' + user.avatar} alt={user.first_name || 'Member'} />
                   {:else}
                     <div class="avatar-fallback">{initialsFor(user.first_name)}</div>
                   {/if}

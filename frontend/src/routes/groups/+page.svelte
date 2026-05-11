@@ -1,14 +1,42 @@
 <script>
-  // @ts-nocheck
-  export let data;
   import Header from '$lib/components/header.svelte';
+  import { onMount } from 'svelte';
+  import { on } from 'svelte/events';
 
   let search = '';
   let showCreate = false;
   let title = '';
   let desc = '';
   let submitting = false;
-  let groupsData = data.res;
+  /**
+   * @type {{ myGroups: string | any[]; allGroups: any; }}
+   */
+  let groupsData = {
+    myGroups: [],
+    allGroups: [],
+  };
+  async function load() {
+    console.log('Loading groups...');
+    try {
+      const all = await fetch('http://localhost:8080/api/groups', {
+        credentials: 'include',
+      });
+      if (!all.ok) {
+        console.error('Failed to load groups', all.status);
+        console.error(await all.text());
+        throw new Error('Failed to load groups');
+      }
+      const res = await all.json();
+      groupsData = res;
+    } catch (error) {
+      console.error('Error loading groups:', error);
+      throw error;
+    }
+  }
+
+  onMount(() => {
+    load();
+  });
   let activeTab = groupsData?.myGroups?.length ? 'my' : 'all';
 
   const coverImages = [
@@ -21,21 +49,27 @@
   ];
 
   $: groups = activeTab === 'all' ? (groupsData.allGroups ?? []) : (groupsData.myGroups ?? []);
-  $: filteredGroups = groups.filter((group) => {
+  $: filteredGroups = groups.filter((/** @type {{ name: string; description: any; }} */ group) => {
     const query = search.trim().toLowerCase();
     if (!query) return true;
     return group.name.toLowerCase().includes(query) || (group.description || '').toLowerCase().includes(query);
   });
 
-  function getCover(group, index) {
+  /**
+   * @param {number} index
+   */
+  function getCover(index) {
     return coverImages[index % coverImages.length];
   }
 
   async function reloadGroups() {
+    console.log('Reloading groups...');
     const res = await fetch('http://localhost:8080/api/groups', {
       credentials: 'include',
     });
     if (!res.ok) {
+      console.error('Failed to reload groups', res.status);
+      console.error(await res.text());
       throw new Error('Failed to reload groups');
     }
 
@@ -160,7 +194,7 @@
         {#each filteredGroups as group, index}
           <a href={`/group/${group.id}`} class="group-link">
             <article class="card">
-              <div class="cover" style={`background-image: linear-gradient(180deg, rgba(14, 20, 37, 0.06), rgba(14, 20, 37, 0.22)), url('${getCover(group, index)}')`}></div>
+              <div class="cover" style={`background-image: linear-gradient(180deg, rgba(14, 20, 37, 0.06), rgba(14, 20, 37, 0.22)), url('${getCover(index)}')`}></div>
 
               <div class="card-body">
                 <div class="copy">
