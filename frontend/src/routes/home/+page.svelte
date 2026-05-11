@@ -66,6 +66,7 @@
       const homeData = await res.json();
       posts = homeData.posts;
       comments = homeData.comments || {};
+      console.log('homeData:', comments);
       likecount = homeData.reactionStats || {};
       followers = homeData.followers || [];
     } catch (error) {
@@ -523,7 +524,11 @@
         <button class="close-comments-body" on:click={hideComments}>Close</button>
         {#each comments[postId] || [] as commentFromAllComments}
           <div class="comment">
-            <img class="avatar" src={defaultAvatar} alt="User" />
+            {#if commentFromAllComments.image_path}
+              <img class="avatar" src={`http://localhost:8080/${commentFromAllComments.image_path}`} alt="User" />
+            {:else}
+              <img class="avatar" src={defaultAvatar} alt="User" />
+            {/if}
             <div class="comment-body">
               <div class="comment-header">
                 <span class="username">{commentFromAllComments.author_name}</span>
