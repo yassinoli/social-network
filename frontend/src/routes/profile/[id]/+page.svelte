@@ -676,7 +676,11 @@
           {#if (comments[postId] || []).length}
             {#each comments[postId] || [] as commentFromAllComments}
               <div class="comment-row">
-                <img class="comment-avatar" src={defaultprofile} alt="Comment user avatar" />
+                {#if commentFromAllComments.avatar_path}
+                  <img class="avatar" src={`http://localhost:8080/${commentFromAllComments.avatar_path}`} alt="User" />
+                {:else}
+                  <img class="avatar" src={defaultAvatar} alt="User" />
+                {/if}
                 <div class="comment-body">
                   <div class="comment-head">
                     <span class="comment-author">{commentFromAllComments.author_name}</span>
@@ -796,8 +800,8 @@
   }
 
   .avatar {
-    width: 128px;
-    height: 128px;
+    width: 50px;
+    height: 50px;
     border-radius: 50%;
     object-fit: cover;
     border: none;
