@@ -1,1 +1,0 @@
-followers arent apear also followings when the follow pass by the request 

@@ -33,6 +33,7 @@ func (app *App) AddCommentHandler(w http.ResponseWriter, r *http.Request) {
 
 	firstName, _ := r.Context().Value(firstNameG).(string)
 	lastName, _ := r.Context().Value(lastNameG).(string)
+	// avatarPath, _ := r.Context().Value(avatarpathG).(string)
 	authorName := strings.TrimSpace(firstName + " " + lastName)
 
 	if err := r.ParseMultipartForm(10 << 20); err != nil &&

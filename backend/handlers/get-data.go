@@ -127,7 +127,10 @@ func SortPostsByDate(posts []structs.Post) {
 }
 
 func (app *App) GetAllComments(postIDs map[string]bool) (map[string][]structs.Comment, error) {
-	query := `SELECT id, post_id, author_id,author_name, content, image_path, created_at FROM comments`
+	// get also the user avatar path and name to show in the comment section
+	query := `SELECT c.id, c.post_id, c.author_id, COALESCE(u.first_name || ' ' || u.last_name, 'Unknown'), c.content, c.image_path, c.created_at ,u.avatar_path
+				FROM comments c
+				JOIN users u ON c.author_id = u.id`
 	return app.SelectAllComments(query, postIDs)
 }
 
@@ -149,6 +152,7 @@ func (app *App) SelectAllComments(query string, postIDs map[string]bool) (map[st
 			&c.Content,
 			&c.ImagePath,
 			&c.CreationDate,
+			&c.AvatarPath,
 		)
 		if err != nil {
 			return nil, err

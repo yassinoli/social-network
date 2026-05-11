@@ -186,7 +186,6 @@
       if (isFirstLoad || goToBottom) chatRef?.scrollToBottom();
       else {
         chatRef.setScrollTop(chatRef.getScrollHeight() - prevHeight);
-        chatRef?.scrollToBottom();
       }
     } catch (err) {
       console.error(err);
